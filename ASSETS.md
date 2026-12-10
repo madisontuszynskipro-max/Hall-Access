@@ -45,7 +45,6 @@ Modèles GLB (`assets/models/`) : tous en compression **meshopt**, avec des text
 | `potted-plant-01.glb` | Poly Haven potted_plant_01, simplifié de 59 k à 10 k triangles | CC0 | 280 Ko | Hôtel, restaurant, hall |
 | `potted-plant-02.glb` | Poly Haven potted_plant_02, simplifié de 57 k à 21 k triangles | CC0 | 290 Ko | Hôtel, restaurant, hall |
 | `ferrari-458.glb` | Ferrari 458 Italia par vicent091036, fourni avec les exemples three.js (`examples/models/gltf/ferrari.glb`), recompressé en meshopt | **CC BY 4.0** (crédit en pied de page ; la page Sketchfab d'origine n'est plus en ligne, la licence est celle indiquée par three.js) | 2,2 Mo, 315 k triangles | Voiture principale de « Mobilité », rouge Rosso Corsa |
-| `car-dev.glb` | Khronos glTF Sample Assets, CarConcept | **CC BY 4.0** (voir le crédit ci-dessous) | 1,5 Mo | **Véhicule de développement** (§4) |
 
 Crédit de `car-dev.glb` : Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, d'après un modèle
 du domaine public de « Unity Fan ». Ce crédit est affiché en pied de page.
@@ -104,8 +103,12 @@ fichier, les marques et les designs restent protégés.
 Ce que fait le site aujourd'hui :
 
 - **Quatre voitures sont alignées** le long du trottoir pendant la scène Mobilité : une **vraie
-  Ferrari 458 Italia** (CC BY 4.0) en voiture principale, et trois fois le concept-car générique
-  de Khronos (blanc nacré, bleu nuit, noir).
+  Ferrari 458 Italia** (CC BY 4.0) en voiture principale, puis trois voitures construites dans le
+  moteur (`src/world/carkit.js`) par archétype, **sans logo ni nom de marque** : une berlinette à
+  moteur central (orange), un coupé grand tourisme à calandre droite et phares ronds (vert anglais),
+  un SUV coupé sportif à phares en Y (jaune). Un grand SUV de luxe à toit noir (blanc) attend devant
+  l'hôtel. Ce sont des **dérivés stylisés**, pas des répliques : ils évoquent un type de voiture,
+  sans reprendre un modèle déposé.
 - **Urus, McLaren 720S, Bentley Continental GT, Range Rover Sport, Gulfstream G650** : des modèles
   CC BY existent sur Sketchfab (ddiaz-design pour l'Urus SE et la 720S), mais leur téléchargement
   exige un compte. Dès que les fichiers glTF sont fournis, ils prennent la place des concept-cars.
