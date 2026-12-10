@@ -1,118 +1,101 @@
-# Hall Access Paris — pipeline des visuels cinématiques
+# Hall Access Paris — monde 3D : état actuel et pipeline de production
 
-Ce document décrit les visuels actuellement utilisés, puis ceux à produire pour atteindre la
-qualité « campagne cinéma » visée par le brief. Le moteur du site (`main.js`) est déjà prêt à
-les recevoir : il suffit de remplacer les fichiers, sans toucher au code de mise en page.
+Le site est un **monde unique** rendu en WebGL (Three.js) dans un canevas persistant. Le
+défilement pilote une caméra le long d'une courbe Catmull-Rom : Trocadéro → avenue
+haussmannienne → Urus → hôtel → bar → vitrine aviation → immeuble des membres → portes →
+escalier en marbre → cartes de membre en métal → toit-terrasse face à la tour Eiffel.
+Aucun fondu, aucune coupe : tout ce qui est vu existe en même temps dans la même scène.
 
-## 1. Ce qui est en ligne aujourd'hui
+## 1. Ce qui est en ligne aujourd'hui : photographie reprojetée en profondeur
 
-| Chapitre | Fichier | Source | Remarque |
+Nous n'avons pas (encore) de scan 3D de Paris ni de modèle 3D licencié de l'Urus. Plutôt que
+de remplacer ces éléments par des immeubles en cubes ou une voiture de jeu vidéo, le moteur
+utilise de **vraies photographies** :
+
+1. Pour chaque photo, une carte de profondeur est estimée (Depth Anything V2 small, ONNX).
+2. `tools/prep_world.py` empaquette la couleur (`assets/world/<nom>.webp`) et une texture de
+   données (`<nom>-d.webp`, sans perte : R = profondeur, G = masque, B = forme des portes ou du
+   portail).
+3. `world.js` replace chaque photo dans le monde depuis la position de l'appareil qui l'a
+   prise, en relief (maillage déformé par la profondeur). Quand la caméra passe par ce point de
+   vue, l'image est exacte ; ailleurs, elle donne une vraie parallaxe.
+
+C'est une **prévisualisation fonctionnelle** : la caméra, le rythme, l'interface ancrée dans
+l'espace, les reflets du pavé mouillé, les portes qui s'ouvrent, les cartes en métal et le
+portail vers le toit sont réels et définitifs. Les limites visibles sont celles de la photo
+reprojetée : silhouettes parfois dentelées sur les façades lointaines, pas de vue « derrière »
+les objets, éclairage figé dans chaque photo.
+
+| Élément du monde | Texture | Source | Droits |
 |---|---|---|---|
-| I — Arrivée | `assets/img/ch1-trocadero.jpg` | Unsplash (Vinicius Brasil) | Tour Eiffel à la tombée du jour. Pas exactement depuis le Trocadéro. |
-| II — Mobilité | `ch2-urus-a.jpg`, `ch2-urus-b.jpg`, `ch2-urus-c.jpg` | Unsplash (Samuel Hagger, Anes Hamzic, Chris Kursikowski) | Urus noire, trois photographes différents : la cohérence de lumière n'est pas parfaite. |
-| III — Collection | `svc-*.jpg` | Hall Access (table, montre, flotte) + Unsplash | Photos fixes, travelling horizontal + parallaxe. |
-| IV — Abonnements | `ch4-haussmann.jpg` | Unsplash (Muha Ajjan) | Portes d'un immeuble classique parisien. |
-| V — Invitation | `ch6-night.jpg` | Unsplash (Anna Hunko) | Tour Eiffel illuminée la nuit. |
+| Tour Eiffel (fond) | `eiffel` | `ch1-trocadero.jpg`, Unsplash | Licence Unsplash |
+| Façades de l'avenue | `f-a`, `f-b`, `f-c` | Unsplash (photos 1684025295349, 1776625724343, 1682448707624) | Licence Unsplash. `f-a` montre une petite enseigne « PAUL » : à flouter ou remplacer avant campagne. |
+| Lamborghini Urus | `urus` | `ch2-urus-a.jpg`, Unsplash | Licence Unsplash ; marque et modèle appartiennent à Lamborghini (usage illustratif, « visuels non contractuels »). |
+| Hôtel (façade de nuit) | `hotel` | Photo fournie par le client (`w-hotel.jpg`) | **À confirmer** |
+| Bar | `bar` | Photo fournie par le client (`w-bar.jpg`) | **À confirmer** |
+| Escalier en marbre | `stair` | Photo fournie par le client (`w-staircase.jpg`) | **À confirmer** |
+| Toit-terrasse | `rooftop` | Photo fournie par le client (`w-rooftop.jpg`) | **À confirmer** |
+| Vitrine aviation | `jet` | `svc-jet.jpg` | Licence Unsplash |
+| Immeuble des membres | `member` | `ch4-haussmann.jpg`, Unsplash | Licence Unsplash |
+| Cartes de membre | générées dans `world.js` | Logo Hall Access | Hall Access |
 
-Les photos Unsplash sont sous licence Unsplash (usage commercial autorisé, sans attribution
-obligatoire). Vérifier la page de chaque photo avant une campagne publicitaire.
-La photo de montre porte la marque Rolex : à remplacer par une photo Hall Access si elle
-provient du site de la marque.
+**Important.** Les quatre photos fournies (façade d'hôtel de nuit, toit-terrasse, escalier,
+bar) ressemblent à des photos officielles d'établissements existants (par exemple le Saint
+James Paris). Avant la mise en ligne publique, il faut **l'accord écrit de l'établissement ou
+du photographe**, ou les remplacer par des prises de vue Hall Access. Le moteur ne dépend
+d'aucune de ces images en particulier : on remplace le fichier, on relance
+`tools/prep_world.py`, et le monde se met à jour.
 
-**Comment le moteur utilise ces images.** Chaque plan est une image plein cadre. Le défilement
-pilote un mouvement de caméra (`data-cam` : zoom et déplacement, interpolés en douceur), des
-fondus entre plans (`data-show`) et l'apparition du texte. Le rendu reste en 2D accélérée par le
-GPU (transformations CSS), ce qui garantit 60 images/s même sur mobile.
+## 2. Pipeline de production pour la version photoréaliste finale
 
-## 2. Pourquoi pas une ville en 3D temps réel
+Le moteur reste le même. Ce qui change, c'est la matière première.
 
-Une ville photoréaliste en WebGL demande des modèles 3D licenciés (Paris, Lamborghini Urus)
-que l'entreprise ne possède pas. Une géométrie simplifiée ferait « jeu vidéo », ce que le brief
-exclut. La voie retenue est hybride : photographie et vidéo pré-rendues, pilotées par le
-défilement. C'est aussi la voie la plus performante sur iPhone.
+### A. Rues et façades : capture en Gaussian Splatting (recommandé)
+- **Captation** : en heure bleue, une nuit sans pluie, puis arrosage léger de la chaussée pour
+  les reflets. Avenue de 300 à 400 m (type avenue Montaigne ou George-V), Trocadéro, façade de
+  l'immeuble des membres. Autorisation de tournage de la Mission cinéma de la Ville de Paris.
+- **Matériel** : appareil plein format en 4K 10 bits (ou drone en zone autorisée pour les
+  plans hauts), 24 mm, obturation 1/100, ISO ≤ 3200, deux passages par trottoir et un au centre.
+- **Traitement** : COLMAP ou RealityCapture (poses) → entraînement 3D Gaussian Splatting
+  (gsplat / Postshot) → nettoyage → compression **SPZ** ou `.ksplat`, découpée en tuiles de
+  50 m pour le streaming.
+- **Budget web** : ≤ 6 Mo par tuile, ≤ 1,5 M de splats visibles sur iPhone (niveau « mid »).
+- **Intégration** : un rendu de splats (`@mkkellogg/gaussian-splats-3d` ou `spark`) remplace les
+  fonctions `facade()` / `wall()` de `world.js` ; la courbe de caméra, les ancres et l'interface
+  ne bougent pas.
 
-## 3. Visuels à produire (priorité décroissante)
+Variante sans tournage : **survol pré-calculé en images de synthèse** (Unreal Engine 5 + kit
+Paris haussmannien sous licence), exporté en séquence d'images clés pilotée par le défilement.
+Plus lourd (20 à 40 Mo) et sans interactivité de la caméra, mais d'un rendu irréprochable.
 
-Règles communes à toutes les scènes :
-- Même heure dans tout le récit : fin d'après-midi → heure bleue → nuit (chapitres I → V).
-- Caméra stabilisée à hauteur d'homme (1,60 m) sauf mention contraire ; focale équivalente 35 mm ;
-  mouvements lents (dolly, travelling), jamais de rotation brusque.
-- Étalonnage commun : noirs profonds, hautes lumières platine, pointe de champagne dans
-  l'éclairage public. Pas d'or saturé, pas de néon.
-- Livrer chaque scène en 16:9 (bureau) **et** 9:16 (mobile), composées séparément.
-- Vidéos destinées au défilement : encoder **toutes les images en images clés** pour que la
-  lecture image par image soit fluide :
-  `ffmpeg -i in.mov -c:v libx264 -preset slow -crf 23 -g 1 -pix_fmt yuv420p -an -movflags +faststart out.mp4`
-  (et une version WebM VP9 `-c:v libvpx-vp9 -b:v 0 -crf 34 -g 1`).
-- Budgets : image fixe 16:9 ≤ 350 Ko en AVIF 2200 px ; vidéo de défilement ≤ 4 Mo en 1080p,
-  ≤ 2,5 Mo en version mobile 720 × 1280.
+### B. Lamborghini Urus
+- Modèle 3D **sous licence commerciale** (TurboSquid / CGTrader « Urus » game-ready, ou modèle
+  fourni par un partenaire concessionnaire) : 80 à 150 k triangles, intérieur simplifié.
+- Export **glTF 2.0 / GLB**, géométrie **meshopt**, textures **KTX2 (Basis UASTC)**,
+  matériaux PBR : peinture noire métallisée avec vernis (clearcoat), verre, jantes, étriers.
+- Budget : ≤ 4 Mo. Charger avec `GLTFLoader` + `KTX2Loader` + `MeshoptDecoder` à la place du
+  diorama `urus`. L'éclairage d'environnement de la rue (PMREM) donne les reflets des façades.
+- Mention conservée : « Véhicules proposés selon disponibilité. Visuels non contractuels. »
 
-### S1 — Arrivée au Trocadéro (priorité 1, chargée en premier)
-- **Rôle** : ouverture du site, première impression.
-- **Caméra** : sur l'esplanade du Trocadéro, axe de la tour Eiffel, léger dolly avant de 3 m sur 6 s.
-- **Lumière** : heure bleue, ciel dégradé bleu nuit → ambre, tour illuminée, réverbères allumés.
-- **Formats** : image fixe AVIF/WebP 2200 px (affiche) + vidéo de défilement 6 s, 24 i/s.
-- **Prompt** :
-  > Cinematic wide shot from the esplanade of Place du Trocadéro in Paris at blue hour, the Eiffel Tower illuminated in warm platinum light across the Seine, symmetrical composition, limestone Palais de Chaillot balustrades in the foreground, wet stone reflecting street lamps, a few elegant silhouettes, gentle haze, stabilized dolly forward, 35mm lens, shallow atmospheric depth, photorealistic, luxury automotive campaign grade, no text, no logos.
+### C. Intérieurs (hôtel, bar, hall des membres, escalier, toit)
+- Scan sur place, avec autorisation : **Matterport Pro3** ou Polycam/Luma en mode splat, puis
+  même chaîne que A. À défaut, photos sphériques HDR (360°) pour l'éclairage + photos à
+  plat depuis les points de vue exacts de la caméra (le moteur actuel les accepte telles
+  quelles).
+- Points de vue à respecter (coordonnées dans `world.js`, objet `VIEWS`) : un plan par
+  station, appareil à 1,6 m sauf plan grue de l'hôtel (6 m).
 
-### S2 — Lamborghini Urus sur une avenue parisienne (priorité 1)
-- **Rôle** : chapitre Mobilité ; la voiture devient le sujet.
-- **Caméra** : avenue haussmannienne (type avenue Montaigne), voiture garée le long du trottoir ;
-  orbite lente de 70° autour de l'avant-trois-quarts, puis rapprochement sur la jante. 8 s.
-- **Lumière** : fin d'après-midi rasante, reflets des façades dans la carrosserie noire.
-- **Cohérence** : Urus noir mat (ou graphite), jantes noires, étriers rouges ; mêmes détails dans
-  tous les plans.
-- **Prompt** :
-  > A black matte Lamborghini Urus parked on an elegant Haussmannian avenue in Paris in late afternoon light, limestone facades and wrought-iron balconies reflected in the bodywork and windows, slow cinematic orbit around the front three-quarter view ending on a close-up of the black wheel and red brake caliper, 35mm then 85mm lens, controlled depth of field, realistic automotive materials, luxury car commercial look, no people, no license plate text, no logos other than the car's own badge.
-- **Mention à conserver** : « Véhicules proposés selon disponibilité. Visuels non contractuels. »
+### D. Cartes de membre
+Déjà générées en 3D (biseau, métal brossé, gravure). Pour la version finale : fournir les
+fichiers vectoriels des trois cartes réelles (recto) en SVG ; ils remplacent la texture
+dessinée au canevas dans `cards()`.
 
-### S3 — Entrée haussmannienne (priorité 2)
-- **Rôle** : chapitre Abonnements, sentiment de club privé.
-- **Caméra** : dolly avant lent vers une double porte cochère en bois sculpté, qui s'entrouvre
-  sur une cour éclairée. 6 s.
-- **Prompt** :
-  > Slow cinematic dolly toward a grand carved wooden double door of a Haussmannian building in Paris at dusk, the door slightly ajar revealing a softly lit private courtyard, limestone facade, brass details, quiet and intimate atmosphere, warm interior light against cool blue exterior, 35mm lens, photorealistic, no people, no text.
+### E. Son (optionnel)
+Ambiance originale (pluie fine, rumeur de la ville, intérieur feutré), coupée par défaut, avec
+un bouton « Son » ; jamais de lecture automatique.
 
-### S4 — Panorama final de nuit (priorité 2)
-- **Rôle** : invitation finale.
-- **Caméra** : depuis un toit-terrasse privé (rive gauche), légère montée verticale révélant la
-  tour illuminée au loin. 6 s.
-- **Prompt** :
-  > Elevated cinematic view from a private Parisian rooftop terrace at night, the illuminated Eiffel Tower in the distance, zinc rooftops and chimneys in the foreground, soft city glow, a single lounge chair and a glass on a low table in the foreground, slow vertical crane-up revealing the skyline, 35mm lens, photorealistic, luxurious and intimate, no text.
+## 3. Mettre à jour une texture du monde aujourd'hui
 
-### S5 — Pièces de la collection (priorité 3)
-Une image fixe 16:9 + 9:16 par service, même étalonnage :
-1. **Tables & soirées** — table dressée sur une terrasse avec vue sur la tour Eiffel (photo Hall Access actuelle, à décliner en 9:16).
-2. **Adresses d'exception** — salon d'un appartement haussmannien, parquet Versailles, vue sur les toits.
-3. **Jets privés** — cabine d'un jet privé, cuir crème, hublot sur un coucher de soleil.
-4. **Pièces rares** — vitrine d'une boutique de joaillerie place Vendôme, sans marque visible.
-5. **Chauffeur privé** — photo Hall Access actuelle (flotte devant la tour Eiffel).
-
-Gabarit de prompt :
-> Editorial luxury photograph of [SCENE] in Paris, late afternoon light, limestone and brushed metal tones, restrained palette of black, graphite, platinum and porcelain with a hint of champagne light, 35mm lens, shallow depth of field, photorealistic, no text, no visible brand logos.
-
-### Option — cartes de profondeur (parallaxe 2,5D)
-Pour un effet de profondeur supplémentaire, fournir pour chaque image fixe une carte de
-profondeur en niveaux de gris (même cadrage, PNG 8 bits, 1024 px). Elle peut alimenter un
-petit shader WebGL de parallaxe en amélioration progressive (non activé aujourd'hui).
-
-## 4. Intégrer une vidéo dans le moteur
-
-Remplacer, dans `index.html`, l'image d'un plan par :
-
-```html
-<video class="plate__img" data-scrub muted playsinline preload="auto"
-       poster="assets/img/ch1-trocadero.jpg" style="--fx:50%;--fy:50%">
-  <source src="assets/video/ch1-trocadero.webm" type="video/webm">
-  <source src="assets/video/ch1-trocadero.mp4" type="video/mp4">
-</video>
-```
-
-Le moteur avance la vidéo selon la progression du chapitre (`data-scrub`), dans les deux sens.
-Garder l'attribut `data-cam` si l'on veut ajouter un léger zoom par-dessus.
-
-## 5. Son (optionnel, non activé)
-
-Aucune piste sonore n'est livrée : il faut une ambiance originale ou sous licence. Si une piste
-est fournie, l'ajouter coupée par défaut, avec un bouton « Son » dans la barre du haut, et sans
-lecture automatique.
+1. Déposer la nouvelle photo dans `assets/img/` (même cadrage que l'ancienne).
+2. Calculer sa profondeur (Depth Anything V2, sortie PNG 16 bits `assets/img/d-<nom>.png`).
+3. `python3 tools/prep_world.py` puis `python3 build_artifact.py`.
