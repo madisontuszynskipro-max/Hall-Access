@@ -58,7 +58,6 @@ Modèles GLB (`assets/models/`) : tous en compression **meshopt**, avec des text
 | `outdoor-table-chair-set-01.glb` | Poly Haven outdoor_table_chair_set_01 | CC0 | 195 Ko | Terrasse du restaurant |
 | `potted-plant-01.glb` | Poly Haven potted_plant_01, simplifié de 59 k à 10 k triangles | CC0 | 280 Ko | Hôtel, restaurant, hall |
 | `potted-plant-02.glb` | Poly Haven potted_plant_02, simplifié de 57 k à 21 k triangles | CC0 | 290 Ko | Hôtel, restaurant, hall |
-| `ferrari-458.glb` | Ferrari 458 Italia par vicent091036, fourni avec les exemples three.js (`examples/models/gltf/ferrari.glb`), recompressé en meshopt | **CC BY 4.0** (crédit en pied de page ; la page Sketchfab d'origine n'est plus en ligne, la licence est celle indiquée par three.js) | 2,2 Mo, 315 k triangles | Voiture principale de « Mobilité », rouge Rosso Corsa |
 
 Crédit de `car-dev.glb` : Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, d'après un modèle
 du domaine public de « Unity Fan ». Ce crédit est affiché en pied de page.
@@ -116,12 +115,13 @@ fichier, les marques et les designs restent protégés.
 
 Ce que fait le site aujourd'hui :
 
-- **Quatre voitures sont alignées** le long du trottoir pendant la scène Mobilité : une **vraie
-  Ferrari 458 Italia** (CC BY 4.0) en voiture principale, puis trois voitures construites dans le
-  moteur (`src/world/carkit.js`) par archétype, **sans logo ni nom de marque** : une berlinette à
-  moteur central (orange), un coupé grand tourisme à calandre droite et phares ronds (vert anglais),
-  un SUV coupé sportif à phares en Y (jaune). Un grand SUV de luxe à toit noir (blanc) attend devant
-  l'hôtel. Ce sont des **dérivés stylisés**, pas des répliques : ils évoquent un type de voiture,
+- **Quatre voitures de luxe sont garées en épi**, de trois quarts face à l'avenue, sous un éclairage
+  de vitrine, pendant la scène « Arriver est un art ». Toutes sont construites dans le moteur
+  (`src/world/carkit.js`) par archétype, **sans logo ni nom de marque** : une berlinette à moteur
+  central (rouge), un coupé grand tourisme à calandre droite et phares ronds (vert anglais), un SUV
+  coupé sportif à phares en Y (jaune), un grand SUV de luxe (noir). Le même grand SUV, en blanc,
+  attend devant l'hôtel. La Ferrari 458 (modèle sous licence) a été retirée : sa ligne aurait montré
+  une marque. Ce sont des **dérivés stylisés**, pas des répliques : ils évoquent un type de voiture,
   sans reprendre un modèle déposé.
 - **Urus, McLaren 720S, Bentley Continental GT, Range Rover Sport, Gulfstream G650** : des modèles
   CC BY existent sur Sketchfab (ddiaz-design pour l'Urus SE et la 720S), mais leur téléchargement
