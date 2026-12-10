@@ -576,6 +576,11 @@ html.w3d .grain { opacity: .03; }
   .marques__viewport { mask-image: none; -webkit-mask-image: none; }
 }
 
+/* Escales lumineuses (Mykonos au couchant, tarmac éclairé) : verre plus dense pour garder le texte lisible */
+html.w3d[data-scene="adresses"] .panel.glass,
+html.w3d[data-scene="aviation"] .panel.glass,
+html.w3d[data-scene="tables"] .panel.glass { background-color: rgba(10, 12, 18, .46); }
+
 </style>
 </head>
 <body>
@@ -668,7 +673,7 @@ html.w3d .grain { opacity: .03; }
     </section>
 
     <section class="station" id="adresses" data-p="0.265,0.345" data-name="Adresses" data-name-en="Addresses" data-place="right" aria-labelledby="t-adresses">
-      <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/w-hotel-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/w-hotel-828.webp 828w" sizes="100vw"><img src="assets/img/w-hotel-828.jpg" srcset="assets/img/w-hotel-828.jpg 828w" sizes="100vw" width="1170" height="609" alt="Façade d'un hôtel particulier illuminé, fontaine au premier plan" loading="lazy"></picture></figure>
+      <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/dest-mykonos-480.avif 480w, assets/img/dest-mykonos-900.avif 900w" sizes="(max-width: 760px) 76vw, 330px"><source type="image/webp" srcset="assets/img/dest-mykonos-480.webp 480w, assets/img/dest-mykonos-900.webp 900w" sizes="(max-width: 760px) 76vw, 330px"><img src="assets/img/dest-mykonos-900.jpg" srcset="assets/img/dest-mykonos-480.jpg 480w, assets/img/dest-mykonos-900.jpg 900w" sizes="(max-width: 760px) 76vw, 330px" width="1000" height="582" alt="Villa blanche à Mykonos, bougainvilliers et piscine" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="w.addr.k">Hôtels, villas &amp; palaces</p>
         <h2 class="headline" id="t-adresses" data-i18n="srv.estate">Adresses d'exception</h2>
@@ -937,7 +942,7 @@ html.w3d .grain { opacity: .03; }
     </div>
   </div>
   <p class="wrap footer__copy">© 2026 Hall Access Paris</p>
-  <p class="wrap footer__credits" data-i18n="ft.credits">Scène 3D : mobilier, textures et lumières Poly Haven (CC0). Ferrari 458 Italia : modèle 3D de vicent091036, licence CC BY 4.0 (distribué avec three.js). Autres véhicules et jet : modèles 3D originaux Hall Access, sans marque. Visuels non contractuels.</p>
+  <p class="wrap footer__credits" data-i18n="ft.credits">Scène 3D : mobilier, textures et lumières Poly Haven (CC0). Ferrari 458 Italia : modèle 3D de vicent091036, licence CC BY 4.0 (distribué avec three.js). Autres véhicules, jets, clé, villa de Mykonos, club et tarmac : scènes 3D originales Hall Access, sans marque. Visuels non contractuels.</p>
 </footer>
 
 <!-- ═════ PANNEAUX ═════ -->
@@ -1179,7 +1184,7 @@ html.w3d .grain { opacity: .03; }
     "f.readyT": "Your message is ready. Open WhatsApp to send it.", "f.open": "Open WhatsApp", "f.copy": "Copy message",
     "ft.about": "Luxury concierge born in Paris. Chauffeurs, cars, jets, exceptional addresses and events, in France and abroad.",
     "ft.contact": "Contact", "ft.info": "Information", "ft.legal": "Legal notice", "ft.privacy": "Privacy",
-    "ft.credits": "3D scene: furniture, textures and lighting from Poly Haven (CC0). Ferrari 458 Italia: 3D model by vicent091036, CC BY 4.0 licence (distributed with three.js). Other vehicles and jet: original Hall Access 3D models, unbranded. Images for illustration only.",
+    "ft.credits": "3D scene: furniture, textures and lighting from Poly Haven (CC0). Ferrari 458 Italia: 3D model by vicent091036, CC BY 4.0 licence (distributed with three.js). Other vehicles, jets, key, Mykonos villa, club and tarmac: original Hall Access 3D scenes, unbranded. Images for illustration only.",
     "sheet.service": "Service",
     "sheet.table": "Sought-after restaurants, clubs, fashion shows, Grands Prix and galas: share the date, the place and the number of guests, and your concierge handles the booking.",
     "sheet.estate": "Villas, penthouses, chalets and palaces, for one night, a season or a purchase. Share your dates, the destination and your criteria.",

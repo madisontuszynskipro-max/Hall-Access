@@ -27,6 +27,20 @@ Bibliothèques, toutes copiées dans `assets/js/` et sous licence MIT :
 - `GLTFLoader` et `BufferGeometryUtils`
 - le décodeur meshoptimizer
 
+### Escales hors de Paris (construites dans le moteur)
+
+Pendant trois stations, la caméra quitte l'avenue par un fondu au noir et entre dans un décor à part, avec sa propre trajectoire :
+
+| Station | Décor | Fichier |
+|---|---|---|
+| La Maison, « Une seule clé » | clé Hall Access en or, d'après le logo, au-dessus de l'avenue (dans Paris) | `src/world/key.js` |
+| Mobilité, « Chauffeur privé » | les quatre voitures cadrées ensemble le long du trottoir (dans Paris) | `src/world/main.js` (trajectoire) |
+| Hôtels, villas & palaces | terrasse d'une villa à Mykonos au coucher du soleil : piscine à débordement, pergola, bougainvilliers, mer animée, village blanc, moulins, yacht | `src/world/mykonos.js` |
+| Tables & soirées | fête dans un club : mur LED doré avec la clé, foule en silhouettes, faisceaux, boule à facettes, bouteilles à étincelles, confettis | `src/world/party.js` |
+| Jets privés | grand jet d'affaires (≈ 30 m) au sol de nuit : train sorti, escalier déployé, tapis rouge, SUV, mâts d'éclairage, hangar | `src/world/tarmac.js` |
+
+Aucune photo ni aucun modèle tiers dans ces décors : géométrie et shaders écrits pour Hall Access, aucune marque, personne d'identifiable. Outils communs (trajectoire, boîtes arrondies, bruit) : `src/world/stage.js`.
+
 ## 2. Modèles et textures en ligne
 
 Modèles GLB (`assets/models/`) : tous en compression **meshopt**, avec des textures **WebP**.
