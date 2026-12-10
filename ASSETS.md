@@ -1,101 +1,189 @@
-# Hall Access Paris — monde 3D : état actuel et pipeline de production
+# Hall Access Paris — manifeste des assets 3D
 
-Le site est un **monde unique** rendu en WebGL (Three.js) dans un canevas persistant. Le
-défilement pilote une caméra le long d'une courbe Catmull-Rom : Trocadéro → avenue
-haussmannienne → Urus → hôtel → bar → vitrine aviation → immeuble des membres → portes →
-escalier en marbre → cartes de membre en métal → toit-terrasse face à la tour Eiffel.
-Aucun fondu, aucune coupe : tout ce qui est vu existe en même temps dans la même scène.
+Ce fichier dit **exactement** ce qui est dans la scène aujourd'hui, d'où ça vient, sous quelle
+licence, et ce qui reste à fournir pour la version de production. Rien ici n'est présenté comme
+plus abouti qu'il ne l'est.
 
-## 1. Ce qui est en ligne aujourd'hui : photographie reprojetée en profondeur
+## 1. Architecture de la scène
 
-Nous n'avons pas (encore) de scan 3D de Paris ni de modèle 3D licencié de l'Urus. Plutôt que
-de remplacer ces éléments par des immeubles en cubes ou une voiture de jeu vidéo, le moteur
-utilise de **vraies photographies** :
+Tout est en **volumes 3D réels** : aucune photo n'est plaquée sur un plan.
 
-1. Pour chaque photo, une carte de profondeur est estimée (Depth Anything V2 small, ONNX).
-2. `tools/prep_world.py` empaquette la couleur (`assets/world/<nom>.webp`) et une texture de
-   données (`<nom>-d.webp`, sans perte : R = profondeur, G = masque, B = forme des portes ou du
-   portail).
-3. `world.js` replace chaque photo dans le monde depuis la position de l'appareil qui l'a
-   prise, en relief (maillage déformé par la profondeur). Quand la caméra passe par ce point de
-   vue, l'image est exacte ; ailleurs, elle donne une vraie parallaxe.
+L'ancien moteur, celui de la « photographie reprojetée » (`assets/world/`, `tools/prep_world.py`), n'est plus chargé
+par le site et n'est pas copié dans `site/`. Il reste dans le dépôt comme historique.
 
-C'est une **prévisualisation fonctionnelle** : la caméra, le rythme, l'interface ancrée dans
-l'espace, les reflets du pavé mouillé, les portes qui s'ouvrent, les cartes en métal et le
-portail vers le toit sont réels et définitifs. Les limites visibles sont celles de la photo
-reprojetée : silhouettes parfois dentelées sur les façades lointaines, pas de vue « derrière »
-les objets, éclairage figé dans chaque photo.
-
-| Élément du monde | Texture | Source | Droits |
+| Couche | Source | Nature | Licence |
 |---|---|---|---|
-| Tour Eiffel (fond) | `eiffel` | `ch1-trocadero.jpg`, Unsplash | Licence Unsplash |
-| Façades de l'avenue | `f-a`, `f-b`, `f-c` | Unsplash (photos 1684025295349, 1776625724343, 1682448707624) | Licence Unsplash. `f-a` montre une petite enseigne « PAUL » : à flouter ou remplacer avant campagne. |
-| Lamborghini Urus | `urus` | `ch2-urus-a.jpg`, Unsplash | Licence Unsplash ; marque et modèle appartiennent à Lamborghini (usage illustratif, « visuels non contractuels »). |
-| Hôtel (façade de nuit) | `hotel` | Photo fournie par le client (`w-hotel.jpg`) | **À confirmer** |
-| Bar | `bar` | Photo fournie par le client (`w-bar.jpg`) | **À confirmer** |
-| Escalier en marbre | `stair` | Photo fournie par le client (`w-staircase.jpg`) | **À confirmer** |
-| Toit-terrasse | `rooftop` | Photo fournie par le client (`w-rooftop.jpg`) | **À confirmer** |
-| Vitrine aviation | `jet` | `svc-jet.jpg` | Licence Unsplash |
-| Immeuble des membres | `member` | `ch4-haussmann.jpg`, Unsplash | Licence Unsplash |
-| Cartes de membre | générées dans `world.js` | Logo Hall Access | Hall Access |
+| Immeubles haussmanniens, avenue, chaussée, trottoirs, bordures, pavés, marquage, lampadaires, arbres, mobilier urbain | `src/world/paris.js` | Géométrie procédurale : façades en pierre, balcons en fer forgé, mansardes en zinc, vitrines avec intérieurs simulés | Code Hall Access |
+| Tour Eiffel, ville lointaine, jardins et quais du Trocadéro, Seine, pont d'Iéna, fontaines, circulation, avions | `src/world/landmarks.js` | Géométrie procédurale stylisée. La tour est une structure en treillis, pas un scan | Code Hall Access |
+| Hôtel (marquise, drapeaux unis), restaurant (auvent, terrasse), boutique | `src/world/places.js` | Procédural, plus mobilier GLB | Code Hall Access |
+| « Le Cercle » : façade, portes animées, hall en marbre et chrome, lustres, socle des cartes, terrasse avec vue | `src/world/club.js` | Procédural, plus mobilier GLB | Code Hall Access |
+| Cartes de membre en métal | `src/world/main.js`, fonction `cards()` | Géométrie et PBR : argent brossé, graphite, noir | Code Hall Access |
+| Matériaux, ciel de l'heure bleue, reflets sur la chaussée mouillée | `src/world/materials.js` | Shaders | Code Hall Access |
 
-**Important.** Les quatre photos fournies (façade d'hôtel de nuit, toit-terrasse, escalier,
-bar) ressemblent à des photos officielles d'établissements existants (par exemple le Saint
-James Paris). Avant la mise en ligne publique, il faut **l'accord écrit de l'établissement ou
-du photographe**, ou les remplacer par des prises de vue Hall Access. Le moteur ne dépend
-d'aucune de ces images en particulier : on remplace le fichier, on relance
-`tools/prep_world.py`, et le monde se met à jour.
+Bibliothèques, toutes copiées dans `assets/js/` et sous licence MIT :
+- Three.js r160
+- `GLTFLoader` et `BufferGeometryUtils`
+- le décodeur meshoptimizer
 
-## 2. Pipeline de production pour la version photoréaliste finale
+## 2. Modèles et textures en ligne
 
-Le moteur reste le même. Ce qui change, c'est la matière première.
+Modèles GLB (`assets/models/`) : tous en compression **meshopt**, avec des textures **WebP**.
 
-### A. Rues et façades : capture en Gaussian Splatting (recommandé)
-- **Captation** : en heure bleue, une nuit sans pluie, puis arrosage léger de la chaussée pour
-  les reflets. Avenue de 300 à 400 m (type avenue Montaigne ou George-V), Trocadéro, façade de
-  l'immeuble des membres. Autorisation de tournage de la Mission cinéma de la Ville de Paris.
-- **Matériel** : appareil plein format en 4K 10 bits (ou drone en zone autorisée pour les
-  plans hauts), 24 mm, obturation 1/100, ISO ≤ 3200, deux passages par trottoir et un au centre.
-- **Traitement** : COLMAP ou RealityCapture (poses) → entraînement 3D Gaussian Splatting
-  (gsplat / Postshot) → nettoyage → compression **SPZ** ou `.ksplat`, découpée en tuiles de
-  50 m pour le streaming.
-- **Budget web** : ≤ 6 Mo par tuile, ≤ 1,5 M de splats visibles sur iPhone (niveau « mid »).
-- **Intégration** : un rendu de splats (`@mkkellogg/gaussian-splats-3d` ou `spark`) remplace les
-  fonctions `facade()` / `wall()` de `world.js` ; la courbe de caméra, les ancres et l'interface
-  ne bougent pas.
+| Fichier | Source | Licence | Poids | Emplacement |
+|---|---|---|---|---|
+| `armchair-01.glb` | Poly Haven ArmChair_01 | CC0 | 134 Ko | Hall du Cercle |
+| `sofa-01.glb` | Poly Haven Sofa_01 | CC0 | 86 Ko | Hall du Cercle |
+| `chandelier-01.glb` et `chandelier-03.glb` | Poly Haven Chandelier_01 et _03 | CC0 | 239 et 244 Ko | Hall du Cercle |
+| `classicconsole-01.glb` | Poly Haven ClassicConsole_01 | CC0 | 156 Ko | Hall du Cercle |
+| `marble-bust-01.glb` | Poly Haven marble_bust_01 | CC0 | 157 Ko | Hall du Cercle |
+| `coffee-table-round-01.glb` | Poly Haven coffee_table_round_01 | CC0 | 78 Ko | Terrasse |
+| `mid-century-lounge-chair.glb` | Poly Haven mid_century_lounge_chair | CC0 | 106 Ko | Terrasse |
+| `brass-vase-01.glb` | Poly Haven brass_vase_01 | CC0 | 114 Ko | Terrasse |
+| `outdoor-table-chair-set-01.glb` | Poly Haven outdoor_table_chair_set_01 | CC0 | 195 Ko | Terrasse du restaurant |
+| `potted-plant-01.glb` | Poly Haven potted_plant_01, simplifié de 59 k à 10 k triangles | CC0 | 280 Ko | Hôtel, restaurant, hall |
+| `potted-plant-02.glb` | Poly Haven potted_plant_02, simplifié de 57 k à 21 k triangles | CC0 | 290 Ko | Hôtel, restaurant, hall |
+| `car-dev.glb` | Khronos glTF Sample Assets, CarConcept | **CC BY 4.0** (voir le crédit ci-dessous) | 1,5 Mo | **Véhicule de développement** (§4) |
 
-Variante sans tournage : **survol pré-calculé en images de synthèse** (Unreal Engine 5 + kit
-Paris haussmannien sous licence), exporté en séquence d'images clés pilotée par le défilement.
-Plus lourd (20 à 40 Mo) et sans interactivité de la caméra, mais d'un rendu irréprochable.
+Crédit de `car-dev.glb` : Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, d'après un modèle
+du domaine public de « Unity Fan ». Ce crédit est affiché en pied de page.
 
-### B. Lamborghini Urus
-- Modèle 3D **sous licence commerciale** (TurboSquid / CGTrader « Urus » game-ready, ou modèle
-  fourni par un partenaire concessionnaire) : 80 à 150 k triangles, intérieur simplifié.
-- Export **glTF 2.0 / GLB**, géométrie **meshopt**, textures **KTX2 (Basis UASTC)**,
-  matériaux PBR : peinture noire métallisée avec vernis (clearcoat), verre, jantes, étriers.
-- Budget : ≤ 4 Mo. Charger avec `GLTFLoader` + `KTX2Loader` + `MeshoptDecoder` à la place du
-  diorama `urus`. L'éclairage d'environnement de la rue (PMREM) donne les reflets des façades.
-- Mention conservée : « Véhicules proposés selon disponibilité. Visuels non contractuels. »
+Textures (`assets/tex/`) : Poly Haven, licence CC0, en 1K et au format WebP.
 
-### C. Intérieurs (hôtel, bar, hall des membres, escalier, toit)
-- Scan sur place, avec autorisation : **Matterport Pro3** ou Polycam/Luma en mode splat, puis
-  même chaîne que A. À défaut, photos sphériques HDR (360°) pour l'éclairage + photos à
-  plat depuis les points de vue exacts de la caméra (le moteur actuel les accepte telles
-  quelles).
-- Points de vue à respecter (coordonnées dans `world.js`, objet `VIEWS`) : un plan par
-  station, appareil à 1,6 m sauf plan grue de l'hôtel (6 m).
+| Texture | Asset Poly Haven |
+|---|---|
+| `road` | clean_asphalt |
+| `walk` | asphalt_floor |
+| `stone` | beige_wall_001 |
+| `pave` | cobblestone_floor_08 |
+| `terrace` | granite_tile |
+| `parquet` | herringbone_parquet (non chargée) |
 
-### D. Cartes de membre
-Déjà générées en 3D (biseau, métal brossé, gravure). Pour la version finale : fournir les
-fichiers vectoriels des trois cartes réelles (recto) en SVG ; ils remplacent la texture
-dessinée au canevas dans `cards()`.
+`build_artifact.py` ne publie que les textures que le moteur charge vraiment (liste `TEX_USED`).
 
-### E. Son (optionnel)
-Ambiance originale (pluie fine, rumeur de la ville, intérieur feutré), coupée par défaut, avec
-un bouton « Son » ; jamais de lecture automatique.
+## 3. Budgets et mesures
 
-## 3. Mettre à jour une texture du monde aujourd'hui
+L'objectif est 60 images par seconde sur un iPhone récent et sur un MacBook, sous Safari.
 
-1. Déposer la nouvelle photo dans `assets/img/` (même cadrage que l'ancienne).
-2. Calculer sa profondeur (Depth Anything V2, sortie PNG 16 bits `assets/img/d-<nom>.png`).
-3. `python3 tools/prep_world.py` puis `python3 build_artifact.py`.
+| Poste | Budget | État actuel |
+|---|---|---|
+| Triangles par image | ≤ 350 k sur ordinateur, ≤ 200 k sur mobile | **Au-dessus du budget** : 195 k (terrasse) à 640 k (arrivée), objets dans le champ de la caméra. Les façades procédurales en représentent 160 k à 290 k, et le véhicule de développement environ 110 k. Prochaine étape : un niveau de détail simplifié pour les façades lointaines |
+| Appels de dessin | ≤ 250 | La géométrie procédurale est fusionnée par blocs. L'intérieur du Cercle est masqué depuis la rue, et la rue est masquée depuis l'intérieur |
+| Lumières par fragment | 12 lumières locales, plus une grille analytique de lampadaires | 185 lumières dans la scène, les plus proches sont choisies par le CPU à chaque image |
+| Premier chargement | ≤ 6 Mo | Environ 5,8 Mo : JS 1,0 Mo, modèles 3,6 Mo, textures 1,2 Mo |
+| Chaque véhicule de production | ≤ 150 k triangles et ≤ 4 Mo, en GLB meshopt + KTX2 | Aucun véhicule de production pour l'instant |
+
+Le moteur règle sa résolution selon la cadence mesurée et propose trois niveaux de qualité
+(`?q=high|mid|low`). Le rendu s'arrête une fois le parcours terminé.
+
+**Limite** : la cadence n'a été mesurée qu'en rendu logiciel (SwiftShader, sans GPU). Cette
+mesure ne dit rien des performances réelles. Il reste à mesurer sur iPhone et sur Safari macOS
+(§6).
+
+## 4. Voitures : ce qui manque, et pourquoi la scène n'invente rien
+
+La demande cite :
+- Urus
+- McLaren
+- Ferrari 296
+- Cullinan
+- Ghost
+- G63
+- Range Rover Sport SV
+- 911 Turbo S
+- Bentley Continental GT
+- Maybach
+
+**Il n'existe aucun modèle 3D de ces voitures qu'on puisse utiliser légalement sans l'acheter ou
+sans licence.** Les modèles gratuits que l'on trouve en ligne viennent presque tous de jeux vidéo,
+ou n'ont pas de droits clairs : nous ne les utilisons pas. Et quelle que soit la licence du
+fichier, les marques et les designs restent protégés.
+
+Ce que fait le site aujourd'hui :
+
+- **Un seul véhicule est affiché**, sur l'emplacement `hero`. C'est le concept-car générique de
+  Khronos, sous licence CC BY 4.0.
+- Il n'est **jamais** présenté comme une voiture précise. Le panneau « Mobilité » parle de
+  « supercars et SUV de luxe », sans nommer de modèle.
+- Il porte l'inscription « KHRONOS » sur ses pneus, parce qu'il est provisoire.
+- Les emplacements `hotel`, `resto`, `cercle-a` et `cercle-b` restent **vides** (`src: null`)
+  tant que les vrais fichiers ne sont pas fournis.
+
+### Emplacements prévus
+
+Définis dans `VEHICLE_SLOTS`, fichier `src/world/main.js`.
+
+| Emplacement | Position | Pourquoi ici | Suggestion, **seulement si Hall Access la propose vraiment** |
+|---|---|---|---|
+| `hero` | Avenue, à l'arrivée (x −6,75 ; z −78) | Premier plan de « Mobilité », cadrage trois-quarts avant | Lamborghini Urus ou Rolls-Royce Cullinan |
+| `hotel` | Devant la marquise de l'hôtel (z ≈ −162) | Voiture de transfert qui attend un client | Mercedes-Maybach S ou Rolls-Royce Ghost |
+| `resto` | Le long de la terrasse du restaurant (z ≈ −272) | Arrivée d'un dîner | Bentley Continental GT ou Porsche 911 Turbo S |
+| `cercle-a` et `cercle-b` | Cour devant le Cercle (z ≈ −461) | Parc des membres | Ferrari 296, McLaren, G63 ou Range Rover Sport SV |
+
+**Pour brancher une voiture** : renseigner `src` dans `VEHICLE_SLOTS` et retirer `dev: true`.
+Le moteur s'occupe du reste :
+- chargement
+- carte d'environnement
+- ombre de contact
+- éclairage par les lumières proches
+
+### Spécification d'un modèle de production
+
+- **Format** : glTF 2.0 binaire (`.glb`).
+  - Unités en mètres, axe Y vers le haut.
+  - Avant du véhicule vers −Z.
+  - Origine au sol, au centre de l'empattement.
+- **Géométrie** :
+  - 80 à 150 k triangles.
+  - Habitacle visible à travers les vitres.
+  - Jantes et étriers modélisés.
+  - Vitres en maillage séparé.
+- **Matériaux** :
+  - PBR metallic-roughness.
+  - Peinture avec `KHR_materials_clearcoat`.
+  - Chromes, caoutchouc et cuir sur des matériaux séparés.
+- **Textures** : 2K au maximum, en KTX2 (UASTC pour les normales, ETC1S pour le reste).
+- **Compression** :
+
+  ```bash
+  gltf-transform optimize in.glb out.glb --compress meshopt --texture-compress ktx2
+  ```
+
+- **Licence** : un achat commercial (par exemple Hum3D, Squir ou TurboSquid) dont la licence
+  autorise **l'usage dans un site web interactif et commercial**.
+  - Beaucoup de licences « éditoriales » interdisent l'usage publicitaire : à vérifier modèle par
+    modèle.
+  - Conserver la facture et le texte de licence hors de `site/`.
+- **Marques** : ne montrer une voiture que si le service la propose réellement, et garder la
+  mention « Visuels non contractuels ».
+
+## 5. Développement et production
+
+| Élément | Aujourd'hui (développement) | Production |
+|---|---|---|
+| Voitures | 1 concept-car CC BY, 4 emplacements vides | 3 à 5 modèles licenciés (§4) |
+| Façades | Procédurales : relief, balcons, fenêtres éclairées, vitrines | Peuvent rester. En option : façades photogrammétriques licenciées pour l'avenue d'arrivée |
+| Tour Eiffel | Treillis procédural stylisé, lumière dorée | En option : modèle licencié. L'illumination nocturne de la tour est protégée, donc pas de photo de nuit sans accord de la SETE |
+| Textures | WebP 1K | KTX2 2K pour la pierre et la chaussée |
+| Ciel | Shader de l'heure bleue | Peut rester |
+
+### Prompts de référence
+
+Ces prompts servent aux visuels générés (affiches, réseaux sociaux). Ils ne remplacent **jamais**
+un modèle 3D.
+
+- « Heure bleue, avenue Kléber, Paris, chaussée mouillée, réverbères chauds, façades
+  haussmanniennes éclairées, tour Eiffel au loin, objectif 35 mm, hauteur d'œil, photoréaliste,
+  sans logo ni enseigne. »
+- « Hall en marbre noir et blanc, moulures argentées, lustre en cristal, portes en laque noire
+  ouvertes sur une terrasse face à la tour Eiffel, lumière du soir, photoréaliste. »
+
+## 6. Reste à faire avant le lancement
+
+1. **Voitures** : acheter et intégrer les modèles licenciés (§4), puis retirer `car-dev.glb` et
+   son crédit.
+2. **Performances** : mesurer la cadence réelle et ajuster les niveaux de qualité sur :
+   - iPhone 13 ou plus récent, sous Safari
+   - MacBook Air M1 ou M2, sous Safari
+3. **Textures** : passer la pierre et la chaussée en KTX2 2K.
+4. **Photos du client** : confirmer les droits des quatre photos (hôtel, bar, escalier, toit),
+   utilisées seulement dans la vue classique (`assets/img/`).

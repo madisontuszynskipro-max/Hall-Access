@@ -16,7 +16,8 @@
   var d = document.documentElement, classic = false;
   try { classic = localStorage.getItem("ha-classic") === "1"; } catch (e) {}
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!classic && !reduced && window.WebGLRenderingContext && "noModule" in HTMLScriptElement.prototype) d.classList.add("w3d", "w3d-loading");
+  var modules = "noModule" in HTMLScriptElement.prototype && HTMLScriptElement.supports && HTMLScriptElement.supports("importmap");
+  if (!classic && !reduced && window.WebGLRenderingContext && modules) d.classList.add("w3d", "w3d-loading");
 })();
 </script>
 <link rel="canonical" href="https://hallaccessparis.com/">
@@ -30,9 +31,10 @@
 <meta property="og:image" content="https://hallaccessparis.com/assets/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="importmap">{"imports":{"three":"./assets/js/three.module.min.js"}}</script>
 <link rel="modulepreload" href="world.js">
 <link rel="modulepreload" href="assets/js/three.module.min.js">
-<link rel="preload" as="image" type="image/webp" href="assets/world/eiffel.webp" fetchpriority="high">
+<link rel="preload" as="image" type="image/webp" href="assets/tex/stone.webp" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Hall Access Paris","url":"https://hallaccessparis.com/","logo":"https://hallaccessparis.com/assets/logo-hall-access-sm.png","description":"Conciergerie privée de luxe à Paris : chauffeurs, voitures de prestige, jets privés, adresses d'exception, tables et événements, abonnements Basic, Premium et Ultra.","sameAs":["https://www.instagram.com/hallaccess.premium/","https://www.tiktok.com/@hallaccess.premium"],"contactPoint":{"@type":"ContactPoint","telephone":"+33745334788","contactType":"customer service","availableLanguage":["French","English"]}}</script>
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <style>
@@ -363,6 +365,7 @@ html.q-balanced .dock { -webkit-backdrop-filter: blur(12px); backdrop-filter: bl
 .footer__col a, .footer__col button { color: var(--mute); font-size: 14.5px; text-align: left; transition: color .3s; }
 .footer__col a:hover, .footer__col button:hover { color: var(--platinum); }
 .footer__copy { margin: 48px auto 0; font-size: 12.5px; color: var(--mute); }
+.footer__credits { margin: 10px auto 0; font-size: 11.5px; line-height: 1.5; color: var(--mute); }
 
 /* Panneaux spatiaux (dialog) */
 .sheet {
@@ -385,53 +388,151 @@ html.q-balanced .dock { -webkit-backdrop-filter: blur(12px); backdrop-filter: bl
 
 
 /* ==========================================================================
-   2. LE MONDE (html.w3d) — toile persistante, caméra pilotée par le défilement
+   2. LE MONDE (html.w3d) — toile persistante, caméra pilotée par le défilement.
+   Une seule interface contextuelle à la fois : la scène active (main.js pose
+   .is-active / .is-live et --env, fonction pure de la progression).
+   Placement fixe dans l'espace négatif du plan (data-place), jamais par-dessus
+   le sujet ; en portrait, une feuille compacte au-dessus du dock.
    ========================================================================== */
 html.w3d { scroll-behavior: auto; }
 html.w3d .world { display: block; position: fixed; inset: 0; z-index: 0; background: #05080b; }
 .world__canvas { display: block; width: 100%; height: 100%; }
 html.w3d main { position: relative; z-index: 1; }
-html.w3d .journey { height: 1500vh; }
+html.w3d .journey { height: 1700vh; }
 html.w3d .station { position: absolute; left: 0; right: 0; top: calc(var(--at) * (100% - 100vh)); height: 100vh; min-height: 0; padding: 0; display: block; overflow: visible; pointer-events: none; }
 html.w3d .station::after, html.w3d .station__img { display: none; }
-html.w3d .panel { position: fixed; left: 0; top: 0; z-index: 5; opacity: 0; pointer-events: none; will-change: transform, opacity; transform: translate3d(-200vw, 0, 0); }
-html.w3d .panel.is-on { pointer-events: auto; }
-html.w3d .panel.glass { width: min(400px, calc(100vw - 32px)); }
-html.w3d .panel.glass .headline { font-size: clamp(34px, 3vw, 46px); }
-html.w3d .glass { background: linear-gradient(180deg, rgba(22,24,28,.62), rgba(10,11,13,.52)); }
-html.w3d .panel--hero { width: min(1080px, calc(100vw - 40px)); text-align: center; text-shadow: 0 2px 40px rgba(0,0,0,.5); }
-html.w3d .panel--hero .display { font-size: clamp(56px, 8.6vw, 150px); }
-html.w3d .panel--hero .sub { margin-left: auto; margin-right: auto; }
-html.w3d .panel--title { width: min(900px, calc(100vw - 40px)); text-shadow: 0 2px 40px rgba(0,0,0,.6); }
-html.w3d .panel--end { width: min(620px, calc(100vw - 32px)); text-shadow: 0 2px 40px rgba(0,0,0,.55); }
-html.w3d .panel--title::before, html.w3d .panel--end::before, html.w3d .panel--hero::before { content: ""; position: absolute; inset: -18% -12%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgba(6,10,16,.62), rgba(6,10,16,.34) 60%, rgba(6,10,16,0)); }
-html.w3d .panel--title, html.w3d .panel--end, html.w3d .panel--hero { isolation: isolate; }
-html.w3d .panel--wallet { width: min(560px, calc(100vw - 32px)); gap: 14px; }
-html.w3d .panel--wallet .kicker { margin: 0; }
-html.w3d .cue { display: grid; justify-items: center; gap: 10px; margin: 46px 0 0; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--silver); }
-html.w3d .cue i { width: 1px; height: 44px; background: linear-gradient(180deg, var(--platinum), transparent); animation: cue 2.4s var(--ease) infinite; }
+
+html.w3d .panel {
+  --e: var(--env, 0); --ty: -50%; --tx: 0%;
+  position: fixed; z-index: 5; margin: 0; top: 50%;
+  opacity: var(--e); visibility: hidden; pointer-events: none;
+  transform: translate3d(var(--tx), calc(var(--ty) + (1 - var(--e)) * 12px), 0);
+}
+html.w3d .station.is-active .panel { visibility: visible; }
+html.w3d .station.is-live .panel { pointer-events: auto; }
+html.w3d[data-modal] .station .panel { visibility: hidden; }
+html.w3d-loading .journey .panel { visibility: hidden !important; }
+html.w3d .station[data-place="left"] .panel { left: clamp(20px, 4.2vw, 72px); }
+html.w3d .station[data-place="right"] .panel { right: clamp(20px, 4.2vw, 72px); }
+html.w3d .station[data-place="center"] .panel { left: 50%; --tx: -50%; top: 44%; }
+html.w3d .station[data-place="below"] .panel { left: 50%; --tx: -50%; top: auto; --ty: 0%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); }
+
+/* Verre liquide : translucide, platine brossé, liseré métallique fin */
+html.w3d .panel.glass, html.w3d .invite, html.w3d .panel--wallet {
+  width: min(372px, calc(100vw - 40px)); padding: 22px 24px 20px; border-radius: 26px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, rgba(255,255,255,0) 1px 3px),
+    linear-gradient(165deg, rgba(236,238,242,.15) 0%, rgba(160,166,176,.07) 38%, rgba(14,16,20,.38) 100%);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(0,0,0,.18), 0 18px 50px -28px rgba(0,0,0,.65);
+  -webkit-backdrop-filter: blur(26px) saturate(165%); backdrop-filter: blur(26px) saturate(165%);
+}
+html.q-balanced.w3d .panel.glass { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background-color: rgba(14,16,20,.5); }
+html.w3d .panel.glass .kicker { margin-bottom: 10px; font-size: 10.5px; letter-spacing: .22em; color: #c9ccd1; }
+html.w3d .panel.glass .headline { font-size: clamp(30px, 2.5vw, 38px); line-height: 1.02; }
+html.w3d .panel .body { margin-top: 10px; font-size: 14.5px; line-height: 1.55; color: rgba(236,236,232,.78); }
+html.w3d .values { margin-top: 14px; }
+html.w3d .values li { padding: 9px 0; border-top-color: rgba(255,255,255,.12); }
+html.w3d .values b { font-size: 18px; }
+html.w3d .values span { font-size: 13px; color: rgba(236,236,232,.72); }
+html.w3d .service-list { margin-top: 10px; }
+html.w3d .service-list li { padding: 11px 0; gap: 3px; border-top-color: rgba(255,255,255,.12); }
+html.w3d .service-list b { font-size: 21px; }
+html.w3d .service-list span { font-size: 13.5px; color: rgba(236,236,232,.74); }
+html.w3d .fineprint { margin-top: 10px; font-size: 11px; color: rgba(236,236,232,.62); }
+html.w3d .actions { margin-top: 16px; gap: 8px; }
+html.w3d .panel .btn { height: 42px; padding: 0 18px; font-size: 13.5px; }
+html.w3d .panel .btn--light { background: linear-gradient(180deg, #f7f7f5, #dcdddf); box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.12), 0 8px 22px -12px rgba(0,0,0,.6); }
+html.w3d .panel .btn--glass { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.2); }
+
+/* Ouverture et titres : texte posé sur le ciel, sans boîte */
+html.w3d .panel--hero { width: min(1000px, calc(100vw - 40px)); text-align: center; top: 40%; }
+html.w3d .panel--hero .display { font-size: clamp(52px, 7.6vw, 128px); text-shadow: 0 2px 30px rgba(0,0,0,.45); }
+html.w3d .panel--hero .sub { margin-left: auto; margin-right: auto; text-shadow: 0 1px 18px rgba(0,0,0,.6); }
+html.w3d .panel--title { width: min(820px, calc(100vw - 40px)); text-align: center; top: 30%; }
+html.w3d .panel--title .headline--xl { font-size: clamp(40px, 5.2vw, 84px); text-shadow: 0 2px 30px rgba(0,0,0,.5); }
+html.w3d .panel--title .sub { text-shadow: 0 1px 18px rgba(0,0,0,.7); color: rgba(240,240,236,.82); }
+html.w3d .cue { display: grid; justify-items: center; gap: 10px; margin: 38px 0 0; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--silver); }
+html.w3d .cue i { width: 1px; height: 40px; background: linear-gradient(180deg, var(--platinum), transparent); animation: cue 2.4s var(--ease) infinite; }
 @keyframes cue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
-/* Les cartes métalliques sont en 3D dans le monde : ici, des puces d'accès clavier et tactile */
-html.w3d .panel--wallet .wallet__cards { display: flex; gap: 8px; justify-content: center; perspective: none; grid-template-columns: none; }
-html.w3d .panel--wallet .mcard { width: auto; aspect-ratio: auto; display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 999px; transform: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 14px 30px -16px rgba(0,0,0,.8); }
+
+/* Invitation finale (sur la terrasse) */
+html.w3d .panel--end { width: min(400px, calc(100vw - 40px)); display: grid; gap: 14px; justify-items: start; text-align: left; }
+html.w3d .panel--end .display--md { font-size: clamp(44px, 4.4vw, 72px); text-shadow: 0 2px 30px rgba(0,0,0,.55); }
+html.w3d .invite { width: 100%; }
+html.w3d .invite__text { margin: 0; font-size: 14.5px; color: rgba(236,236,232,.82); }
+html.w3d .invite__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+html.w3d .invite__facts { margin: 14px 0 0; display: grid; gap: 6px; font-size: 13px; text-align: left; }
+html.w3d .invite__facts > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+html.w3d .invite__facts dt { margin: 0; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; color: #c9ccd1; }
+html.w3d .invite__facts dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+html.w3d .invite, html.w3d .invite__text { text-align: left; }
+html.w3d .invite__actions { justify-content: flex-start; }
+
+/* Cartes : la sélection accessible, sous les cartes physiques */
+html.w3d .panel--wallet { width: auto; max-width: calc(100vw - 32px); display: grid; gap: 10px; justify-items: center; padding: 14px 16px 12px; border-radius: 30px; }
+html.w3d .panel--wallet .kicker { margin: 0; font-size: 10.5px; }
+html.w3d .panel--wallet .wallet__cards { display: flex; gap: 6px; justify-content: center; perspective: none; grid-template-columns: none; }
+html.w3d .panel--wallet .mcard { position: static; width: auto; aspect-ratio: auto; display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border-radius: 999px; transform: none; margin: 0; top: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); color: var(--platinum); }
+html.w3d .panel--wallet .mcard:hover, html.w3d .panel--wallet .mcard:focus-visible { background: rgba(255,255,255,.18); }
 html.w3d .panel--wallet .mcard > :not(.mcard__name) { display: none; }
-html.w3d .panel--wallet .mcard__name { font-size: 22px; }
-/* Repères : un point lumineux marque l'objet du monde auquel le panneau est attaché */
-.world__pins { position: absolute; inset: 0; pointer-events: none; }
-.pin { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; opacity: 0; background: radial-gradient(circle, #fff 0 2px, rgba(255,236,200,.55) 3px, rgba(255,220,170,0) 6px); box-shadow: 0 0 0 1px rgba(255,255,255,.35); will-change: transform, opacity; }
-.pin::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); animation: pin 2.6s var(--ease) infinite; }
-@keyframes pin { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
-/* Chargement */
-.world__loader { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; background: #05080b; color: var(--silver); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; transition: opacity .9s var(--ease), visibility 0s .9s; }
+html.w3d .panel--wallet .mcard::before, html.w3d .panel--wallet .mcard::after { display: none; }
+html.w3d .panel--wallet .mcard__name { font-family: var(--serif); font-size: 20px; line-height: 1; }
+html.w3d .panel--wallet .link-arrow { font-size: 12.5px; }
+
+/* Formulaire dans sa modale dédiée */
+.sheet--form .sheet__body { max-width: 640px; }
+.sheet--form .form { margin-top: 18px; }
+.sheet--form h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 4vw, 44px); line-height: 1.02; margin: 0; }
+
+.world__loader { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: 14px; background: #05080b; color: var(--silver); font-size: 11px; letter-spacing: .24em; text-transform: uppercase; transition: opacity .8s var(--ease), visibility .8s; }
 html.w3d .world__loader { display: grid; opacity: 0; visibility: hidden; }
 html.w3d-loading .world__loader { opacity: 1; visibility: visible; transition: none; }
 .world__loader img { width: 26px; height: auto; opacity: .9; }
 .world__loader i { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--platinum), transparent); background-size: 200% 100%; animation: load 1.6s linear infinite; }
-@keyframes load { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-html.w3d-loading .journey .panel { visibility: hidden; }
-/* Les sections pratiques glissent au-dessus du monde, qui reste en arrière-plan */
-html.w3d .marques { position: relative; background: linear-gradient(180deg, rgba(8,9,10,.0), rgba(8,9,10,.92) 30%, var(--obsidian)); border-top: 0; padding-top: 120px; }
-html.w3d .grain { opacity: .04; }
+@keyframes load { to { background-position: -200% 0; } }
+
+html.w3d .marques { position: relative; background: linear-gradient(180deg, rgba(8,9,10,0), rgba(8,9,10,.92) 30%, var(--obsidian)); border-top: 0; padding-top: 120px; }
+html.w3d .grain { opacity: .03; }
+
+@media (max-width: 760px) {
+  html.w3d .journey { height: 1600vh; }
+  html.w3d .station .panel.glass, html.w3d .station[data-place] .panel--end, html.w3d .station[data-place] .panel--wallet {
+    left: 12px; right: 12px; width: auto; top: auto; --tx: 0%; --ty: 0%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); max-height: 44svh; overflow: auto; overscroll-behavior: contain;
+  }
+  html.w3d .panel.glass { padding: 16px 18px 14px; border-radius: 22px; }
+  html.w3d .panel.glass .headline { font-size: 27px; }
+  html.w3d .panel .body { font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  html.w3d .values, html.w3d .fineprint { display: none; }
+  html.w3d .service-list li { padding: 8px 0; }
+  html.w3d .service-list b { font-size: 19px; }
+  html.w3d .service-list li > span:not(.row) { font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  html.w3d .panel--hero { top: 30%; }
+  html.w3d .panel--hero .display { font-size: clamp(46px, 13vw, 66px); }
+  html.w3d .panel--title { top: 22%; }
+  html.w3d .panel--title .headline--xl { font-size: clamp(36px, 10vw, 50px); }
+  html.w3d .panel--end { gap: 10px; }
+  html.w3d .panel--end .display--md { font-size: 40px; }
+  html.w3d .station[data-place] .panel--end { background: none; border: 0; box-shadow: none; padding: 0; max-height: none; overflow: visible; }
+  html.w3d .invite { padding: 16px; }
+  html.w3d .station[data-place] .panel--wallet { padding: 12px; }
+  html.w3d .panel--wallet .mcard { padding: 0 13px; height: 40px; }
+  html.w3d .panel--wallet .mcard__name { font-size: 18px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  /* Téléphone à l'horizontale : le panneau tient entre la barre du haut et le dock */
+  html.w3d .station:not([data-place="below"]) .panel { top: calc(env(safe-area-inset-top, 0px) + 62px); --ty: 0%; max-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 62px - 86px); overflow: auto; overscroll-behavior: contain; }
+  html.w3d .panel--end { gap: 8px; }
+  html.w3d .panel--end .display--md { font-size: 34px; }
+  html.w3d .values { display: none; }
+  /* Cartes : une seule ligne sous les cartes physiques, intitulé gardé pour les lecteurs d'écran */
+  html.w3d .station[data-place="below"] .panel--wallet { display: flex; align-items: center; gap: 12px; padding: 7px 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+  html.w3d .panel--wallet .kicker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html.w3d .panel--wallet .mcard { height: 34px; padding: 0 14px; }
+  html.w3d .panel--wallet .mcard__name { font-size: 17px; }
+  html.w3d .panel--wallet .link-arrow { margin-right: 10px; white-space: nowrap; }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 980px) {
@@ -465,28 +566,6 @@ html.w3d .grain { opacity: .04; }
   }
   .display { font-size: clamp(50px, 14vw, 72px); }
 @media (max-width: 760px) {
-  html.w3d .journey { height: 1400vh; }
-  html.w3d .panel.glass { width: calc(100vw - 32px); max-height: calc(100svh - 190px); overflow: auto; padding: 20px; }
-  html.w3d .panel .headline { font-size: clamp(32px, 9vw, 42px); }
-  html.w3d .panel--hero .display { font-size: clamp(50px, 14vw, 72px); }
-  html.w3d .panel--title .headline--xl { font-size: clamp(40px, 11vw, 56px); }
-  html.w3d .service-list li { padding: 12px 0; }
-  html.w3d .service-list b { font-size: 23px; }
-  html.w3d .values { display: none; }
-  html.w3d .panel.glass { max-height: 46svh; padding: 16px 18px; }
-  html.w3d .panel.glass .kicker { margin-bottom: 8px; font-size: 10.5px; }
-  html.w3d .panel.glass .headline { font-size: 30px; }
-  html.w3d .panel .body { margin-top: 8px; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  html.w3d .service-list { margin-top: 8px; }
-  html.w3d .service-list li { padding: 8px 0; gap: 2px; }
-  html.w3d .service-list b { font-size: 20px; }
-  html.w3d .service-list li > span:not(.row) { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-  html.w3d .fineprint { display: none; }
-  html.w3d .actions { margin-top: 12px; }
-  html.w3d .actions .btn { height: 42px; padding: 0 18px; }
-  html.w3d .invite { padding: 18px; }
-  html.w3d .panel--wallet .mcard { padding: 0 14px; }
-  html.w3d .panel--wallet .mcard__name { font-size: 19px; }
   .station { padding-bottom: 120px; }
 }
 
@@ -536,7 +615,6 @@ html.w3d .grain { opacity: .04; }
 <!-- Le monde : une seule toile WebGL persistante, une seule caméra (world.js) -->
 <div class="world" aria-hidden="true">
   <canvas class="world__canvas"></canvas>
-  <div class="world__pins"></div>
   <div class="world__loader"><img src="assets/logo-hall-access-sm.png" alt="" width="28" height="33"><span data-i18n="w.load">Paris se dessine</span><i></i></div>
 </div>
 
@@ -544,7 +622,7 @@ html.w3d .grain { opacity: .04; }
   <!-- Le parcours. Chaque station est un point du trajet de la caméra (data-p = fenêtre de progression)
        et son panneau est ancré dans le monde. Sans WebGL, ce sont des sections classiques illustrées. -->
   <div class="journey" id="journey">
-    <section class="station station--hero" id="arrivee" data-p="-1,0.05" data-name="Arrivée" data-name-en="Arrival" data-place="center" aria-labelledby="t-arrivee">
+    <section class="station station--hero" id="arrivee" data-p="-1,0.045" data-name="Arrivée" data-name-en="Arrival" data-place="center" aria-labelledby="t-arrivee">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/ch1-trocadero-828.avif 828w, assets/img/ch1-trocadero-1440.avif 1440w, assets/img/ch1-trocadero-2200.avif 2200w" sizes="100vw"><source type="image/webp" srcset="assets/img/ch1-trocadero-828.webp 828w, assets/img/ch1-trocadero-1440.webp 1440w, assets/img/ch1-trocadero-2200.webp 2200w" sizes="100vw"><img src="assets/img/ch1-trocadero-1440.jpg" srcset="assets/img/ch1-trocadero-828.jpg 828w, assets/img/ch1-trocadero-1440.jpg 1440w, assets/img/ch1-trocadero-2200.jpg 2200w" sizes="100vw" width="2600" height="1733" alt="La tour Eiffel illuminée à la tombée du jour" fetchpriority="high"></picture></figure>
       <div class="panel panel--hero">
         <p class="kicker" data-i18n="ch1.kicker">Conciergerie privée · Paris</p>
@@ -554,8 +632,8 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="maison" data-p="0.052,0.118" data-name="La Maison" data-name-en="The House" data-place="right" aria-labelledby="t-maison">
-      <figure class="station__img"><img src="assets/world/f-c.webp" alt="Façades haussmanniennes d'une avenue parisienne" loading="lazy"></figure>
+    <section class="station" id="maison" data-p="0.06,0.125" data-name="La Maison" data-name-en="The House" data-place="right" aria-labelledby="t-maison">
+      <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/f-c-480.avif 480w, assets/img/f-c-900.avif 900w" sizes="(max-width: 760px) 76vw, 330px"><source type="image/webp" srcset="assets/img/f-c-480.webp 480w, assets/img/f-c-900.webp 900w" sizes="(max-width: 760px) 76vw, 330px"><img src="assets/img/f-c-900.jpg" srcset="assets/img/f-c-480.jpg 480w, assets/img/f-c-900.jpg 900w" sizes="(max-width: 760px) 76vw, 330px" width="1400" height="1050" alt="Façades haussmanniennes d'une avenue parisienne" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="ch2.kicker">La Maison</p>
         <h2 class="headline" id="t-maison" data-i18n="ch2.title">Une seule clé.<br><em>Toutes les portes.</em></h2>
@@ -568,7 +646,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="mobilite" data-p="0.152,0.238" data-name="Mobilité" data-name-en="Mobility" data-place="left" aria-labelledby="t-mobilite">
+    <section class="station" id="mobilite" data-p="0.15,0.24" data-name="Mobilité" data-name-en="Mobility" data-place="left" aria-labelledby="t-mobilite">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/ch2-urus-a-828.avif 828w, assets/img/ch2-urus-a-1440.avif 1440w, assets/img/ch2-urus-a-2200.avif 2200w" sizes="100vw"><source type="image/webp" srcset="assets/img/ch2-urus-a-828.webp 828w, assets/img/ch2-urus-a-1440.webp 1440w, assets/img/ch2-urus-a-2200.webp 2200w" sizes="100vw"><img src="assets/img/ch2-urus-a-1440.jpg" srcset="assets/img/ch2-urus-a-828.jpg 828w, assets/img/ch2-urus-a-1440.jpg 1440w, assets/img/ch2-urus-a-2200.jpg 2200w" sizes="100vw" width="2600" height="1300" alt="Lamborghini Urus noire garée dans une rue de Paris, de nuit" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="w.mob.k">Mobilité privée</p>
@@ -589,7 +667,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="adresses" data-p="0.262,0.35" data-name="Adresses" data-name-en="Addresses" data-place="right" aria-labelledby="t-adresses">
+    <section class="station" id="adresses" data-p="0.265,0.345" data-name="Adresses" data-name-en="Addresses" data-place="right" aria-labelledby="t-adresses">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/w-hotel-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/w-hotel-828.webp 828w" sizes="100vw"><img src="assets/img/w-hotel-828.jpg" srcset="assets/img/w-hotel-828.jpg 828w" sizes="100vw" width="1170" height="609" alt="Façade d'un hôtel particulier illuminé, fontaine au premier plan" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="w.addr.k">Hôtels, villas &amp; palaces</p>
@@ -602,7 +680,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="tables" data-p="0.392,0.468" data-name="Tables" data-name-en="Tables" data-place="left" aria-labelledby="t-tables">
+    <section class="station" id="tables" data-p="0.37,0.45" data-name="Tables" data-name-en="Tables" data-place="left" aria-labelledby="t-tables">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/w-bar-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/w-bar-828.webp 828w" sizes="100vw"><img src="assets/img/w-bar-828.jpg" srcset="assets/img/w-bar-828.jpg 828w" sizes="100vw" width="1170" height="749" alt="Bar feutré aux tons sombres, comptoir illuminé" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="w.tab.k">Restaurants, clubs &amp; événements</p>
@@ -615,7 +693,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="aviation" data-p="0.505,0.585" data-name="Aviation" data-name-en="Aviation" data-place="left" aria-labelledby="t-aviation">
+    <section class="station" id="aviation" data-p="0.475,0.56" data-name="Aviation" data-name-en="Aviation" data-place="left" aria-labelledby="t-aviation">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/svc-jet-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/svc-jet-828.webp 828w" sizes="100vw"><img src="assets/img/svc-jet-828.jpg" srcset="assets/img/svc-jet-828.jpg 828w" sizes="100vw" width="1200" height="900" alt="Jet privé sur le tarmac, porte ouverte" loading="lazy"></picture></figure>
       <div class="panel glass">
         <p class="kicker" data-i18n="w.avi.k">Jets privés &amp; pièces rares</p>
@@ -635,7 +713,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="abonnements" data-p="0.612,0.735" data-name="Le Cercle" data-name-en="The Circle" data-place="center" aria-labelledby="t-abonnements">
+    <section class="station" id="abonnements" data-p="0.59,0.70" data-name="Le Cercle" data-name-en="The Circle" data-place="center" aria-labelledby="t-abonnements">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/ch4-haussmann-828.avif 828w, assets/img/ch4-haussmann-1440.avif 1440w, assets/img/ch4-haussmann-2200.avif 2200w" sizes="100vw"><source type="image/webp" srcset="assets/img/ch4-haussmann-828.webp 828w, assets/img/ch4-haussmann-1440.webp 1440w, assets/img/ch4-haussmann-2200.webp 2200w" sizes="100vw"><img src="assets/img/ch4-haussmann-1440.jpg" srcset="assets/img/ch4-haussmann-828.jpg 828w, assets/img/ch4-haussmann-1440.jpg 1440w, assets/img/ch4-haussmann-2200.jpg 2200w" sizes="100vw" width="2600" height="1950" alt="Portes cochères en bois sculpté d'un immeuble parisien" loading="lazy"></picture></figure>
       <div class="panel panel--title">
         <p class="kicker" data-i18n="w.mem.k">Le Cercle · Abonnements</p>
@@ -644,7 +722,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="cartes" data-p="0.79,0.884" data-name="Abonnements" data-name-en="Memberships" data-place="below" aria-labelledby="t-cartes">
+    <section class="station" id="cartes" data-p="0.775,0.86" data-name="Abonnements" data-name-en="Memberships" data-place="below" aria-labelledby="t-cartes">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/w-staircase-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/w-staircase-828.webp 828w" sizes="100vw"><img src="assets/img/w-staircase-828.jpg" srcset="assets/img/w-staircase-828.jpg 828w" sizes="100vw" width="1170" height="732" alt="Escalier de marbre sous une arche en fer forgé" loading="lazy"></picture></figure>
       <div class="panel panel--wallet">
         <h2 class="kicker" id="t-cartes" data-i18n="w.cards.k">Choisissez votre carte</h2>
@@ -672,7 +750,7 @@ html.w3d .grain { opacity: .04; }
       </div>
     </section>
 
-    <section class="station" id="contact" data-p="0.94,2" data-name="Invitation" data-name-en="Invitation" data-place="center" aria-labelledby="t-contact">
+    <section class="station" id="contact" data-p="0.93,1.03" data-name="Invitation" data-name-en="Invitation" data-place="left" aria-labelledby="t-contact">
       <figure class="station__img"><picture><source type="image/avif" srcset="assets/img/w-rooftop-828.avif 828w" sizes="100vw"><source type="image/webp" srcset="assets/img/w-rooftop-828.webp 828w" sizes="100vw"><img src="assets/img/w-rooftop-828.jpg" srcset="assets/img/w-rooftop-828.jpg 828w" sizes="100vw" width="1170" height="651" alt="Terrasse sur les toits de Paris, la tour Eiffel illuminée au loin" loading="lazy"></picture></figure>
       <div class="panel panel--end">
         <h2 class="display display--md" id="t-contact" data-i18n="ch6.title">La ville<br><em>est à vous.</em></h2>
@@ -859,6 +937,7 @@ html.w3d .grain { opacity: .04; }
     </div>
   </div>
   <p class="wrap footer__copy">© 2026 Hall Access Paris</p>
+  <p class="wrap footer__credits" data-i18n="ft.credits">Scène 3D : mobilier, textures et lumières Poly Haven (CC0). Véhicule de démonstration « CarConcept » : Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, licence CC BY 4.0. Visuels non contractuels.</p>
 </footer>
 
 <!-- ═════ PANNEAUX ═════ -->
@@ -1100,6 +1179,7 @@ html.w3d .grain { opacity: .04; }
     "f.readyT": "Your message is ready. Open WhatsApp to send it.", "f.open": "Open WhatsApp", "f.copy": "Copy message",
     "ft.about": "Luxury concierge born in Paris. Chauffeurs, cars, jets, exceptional addresses and events, in France and abroad.",
     "ft.contact": "Contact", "ft.info": "Information", "ft.legal": "Legal notice", "ft.privacy": "Privacy",
+    "ft.credits": "3D scene: furniture, textures and lighting from Poly Haven (CC0). Demonstration vehicle “CarConcept”: Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0 licence. Images for illustration only.",
     "sheet.service": "Service",
     "sheet.table": "Sought-after restaurants, clubs, fashion shows, Grands Prix and galas: share the date, the place and the number of guests, and your concierge handles the booking.",
     "sheet.estate": "Villas, penthouses, chalets and palaces, for one night, a season or a purchase. Share your dates, the destination and your criteria.",
@@ -1168,7 +1248,7 @@ html.w3d .grain { opacity: .04; }
     document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
     document.querySelectorAll(".js-wa").forEach(function (a) { a.href = waLink(a.getAttribute("data-wa"), a.getAttribute("data-city")); });
     store("ha-lang", lang);
-    measurePanels();
+    if (typeof schedule === "function") schedule();
     lastName = ""; updateStatus();
   }
   document.querySelectorAll("[data-lang]").forEach(function (b) {
@@ -1183,62 +1263,87 @@ html.w3d .grain { opacity: .04; }
     var c = n.cloneNode(true); c.setAttribute("aria-hidden", "true"); marks.appendChild(c);
   });
 
-  /* ------------------------------------------------------ Le parcours */
+  /* ==================================================================
+     Le parcours — machine à états unique et déterministe.
+     L'état visible est une fonction pure de (position de défilement,
+     modale ouverte). Les intervalles des scènes ne se chevauchent pas :
+     au plus UNE interface contextuelle existe à un instant donné.
+     Les scènes inactives sont masquées, inertes (ni cliquables ni
+     focalisables) et retirées de l'arbre d'accessibilité.
+     Aucune animation n'est « lancée » : l'opacité d'entrée/sortie est
+     calculée à partir de la progression, donc le retour arrière, le
+     défilement rapide, la navigation par ancre, le rafraîchissement et
+     le redimensionnement donnent toujours le même résultat.
+     ================================================================== */
   var journey = document.getElementById("journey");
-  var pinsLayer = document.querySelector(".world__pins");
+  var FADE = 0.014; // largeur des fondus d'entrée et de sortie (en progression)
   var stations = Array.prototype.slice.call(document.querySelectorAll(".station")).map(function (el) {
     var r = (el.getAttribute("data-p") || "0,1").split(",").map(Number);
-    var mid = r[0] < 0 ? 0 : clamp((r[0] + Math.min(r[1], 1)) / 2, 0, 1);
-    if (el.id === "contact") mid = 1;
-    el.style.setProperty("--at", mid);
-    var pin = null;
-    if (pinsLayer && el.getAttribute("data-place") !== "center" && !el.classList.contains("station--hero")) {
-      pin = document.createElement("i"); pin.className = "pin"; pinsLayer.appendChild(pin);
-    }
-    return { el: el, id: el.id, panel: el.querySelector(".panel"), a: r[0], b: r[1], mid: mid, place: el.getAttribute("data-place") || "right", hero: el.classList.contains("station--hero"), pin: pin, v: -1, w: 0, h: 0 };
+    var at = r[0] < 0 ? 0 : clamp((r[0] + Math.min(r[1], 1)) / 2, 0, 1);
+    if (r[1] > 1) at = clamp(r[0] + (1 - r[0]) * 0.75, 0, 1);
+    el.style.setProperty("--at", at);
+    return { el: el, id: el.id, panel: el.querySelector(".panel"), a: r[0], b: r[1], at: at, env: -1 };
   });
+  // contrôle : intervalles strictement disjoints et ordonnés
+  stations.forEach(function (s, i) { var n = stations[i + 1]; if (n && n.a < s.b) console.warn("[Hall Access] scènes qui se chevauchent :", s.id, n.id); });
   var worldOn = root.classList.contains("w3d");
   var vw = window.innerWidth, vh = window.innerHeight;
 
   function journeyTop() { return journey.getBoundingClientRect().top + window.scrollY; }
-  function progress() {
+  function progressRaw() {
     var span = Math.max(1, journey.offsetHeight - window.innerHeight);
-    return clamp((window.scrollY - journeyTop()) / span, 0, 1);
+    return (window.scrollY - journeyTop()) / span;
   }
-  function measurePanels() {
-    vw = window.innerWidth; vh = window.innerHeight;
-    stations.forEach(function (s) { if (s.panel) { s.w = s.panel.offsetWidth; s.h = s.panel.offsetHeight; } });
-  }
+  function progress() { return clamp(progressRaw(), 0, 1); }
 
-  /* Placement d'un panneau autour de son ancre projetée (x, y). */
-  function placePanel(pn, x, y, sc, rot, v) {
-    var s = pn.st, el = s.panel;
-    if (v <= 0.001) {
-      el.style.opacity = "0"; el.classList.remove("is-on");
-      if (s.pin) s.pin.style.opacity = "0";
-      return;
+  /* L'état courant (seule source de vérité de l'interface) */
+  var state = { scene: null, env: 0, modal: null, phase: "journey" };
+  function computeState() {
+    var p = progressRaw(), scene = null, env = 0;
+    for (var i = 0; i < stations.length; i++) {
+      var s = stations[i];
+      if (p >= s.a && p <= s.b) {
+        scene = s;
+        env = s.a < 0 ? 1 : smoothstep(s.a, s.a + FADE, p);
+        env *= 1 - smoothstep(s.b - FADE, s.b, p);
+        break;
+      }
     }
-    var small = vw < 760, top = 72, bottom = small ? 92 : 104, m = small ? 16 : 28;
-    var w = s.w, h = s.h, X, Y, origin = "50% 50%";
-    if (s.hero) { X = x - w / 2; Y = clamp(y - h * 0.62, top, vh - bottom - h); }
-    else if (small) { X = (vw - w) / 2; Y = vh - bottom - h; if (s.place === "center") Y = clamp(vh * 0.2, top, vh - bottom - h); if (s.place === "below") Y = vh - bottom - h; }
-    else if (s.place === "left") { X = x - w - 36; Y = y - h / 2; origin = "100% 50%"; }
-    else if (s.place === "right") { X = x + 36; Y = y - h / 2; origin = "0% 50%"; }
-    else if (s.place === "below") { X = x - w / 2; Y = y + 24; origin = "50% 0%"; }
-    else { X = x - w / 2; Y = y - h / 2; }
-    X = clamp(X, m, Math.max(m, vw - w - m));
-    Y = clamp(Y, top, Math.max(top, vh - bottom - h));
-    var k = 1 - v, ry = small || s.hero ? 0 : rot;
-    el.style.transformOrigin = origin;
-    el.style.transform = "translate3d(" + X.toFixed(1) + "px," + (Y + k * 18).toFixed(1) + "px,0) perspective(1100px) rotateY(" + ry.toFixed(2) + "deg) scale(" + (sc * (1 - k * 0.03)).toFixed(4) + ")";
-    el.style.opacity = v.toFixed(3);
-    el.classList.toggle("is-on", v > 0.55);
-    if (s.pin) {
-      var onScreen = x > 0 && x < vw && y > 0 && y < vh;
-      s.pin.style.opacity = onScreen ? (v * 0.9).toFixed(3) : "0";
-      s.pin.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
-    }
+    var openModal = document.querySelector("dialog[open]");
+    return { scene: scene, env: env, modal: openModal ? openModal.id : null, phase: p > 1.04 ? "after" : "journey", p: p };
   }
+  function smoothstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+
+  function setInert(s, on) {
+    if (!s.panel) return;
+    if (on) { s.panel.setAttribute("inert", ""); s.panel.setAttribute("aria-hidden", "true"); }
+    else { s.panel.removeAttribute("inert"); s.panel.removeAttribute("aria-hidden"); }
+  }
+  function applyState() {
+    raf = 0;
+    if (!worldOn) return;
+    var next = computeState();
+    stations.forEach(function (s) {
+      var e = s === next.scene ? next.env : 0;
+      if (Math.abs(e - s.env) < 0.002 && !(e === 0 && s.env !== 0) && !(e === 1 && s.env !== 1)) return;
+      s.env = e;
+      s.el.style.setProperty("--env", e.toFixed(3));
+      var on = e > 0.001;
+      s.el.classList.toggle("is-active", on);
+      s.el.classList.toggle("is-live", e > 0.6); // interactif seulement une fois lisible
+      setInert(s, !(e > 0.6));
+    });
+    state = next;
+    root.setAttribute("data-scene", next.scene && next.env > 0.001 ? next.scene.id : "none");
+    updateStatus(next);
+  }
+  var raf = 0;
+  function schedule() { if (!raf) raf = requestAnimationFrame(applyState); }
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", function () { vw = window.innerWidth; vh = window.innerHeight; schedule(); });
+  window.addEventListener("orientationchange", function () { setTimeout(schedule, 150); });
+  window.addEventListener("pageshow", schedule);
+  window.addEventListener("hashchange", schedule);
 
   /* --------------------------------------------------- État du dock */
   var nameEl = document.querySelector(".js-chapter-name"), barEl = document.querySelector(".js-progress");
@@ -1246,20 +1351,21 @@ html.w3d .grain { opacity: .04; }
   var navOf = { arrivee: "#arrivee", maison: "#maison", mobilite: "#mobilite", adresses: "#mobilite", tables: "#mobilite", aviation: "#mobilite", abonnements: "#abonnements", cartes: "#abonnements", essentiel: "#abonnements", destinations: "#mobilite", contact: "#contact", ecrire: "#contact" };
   var extra = [["essentiel", "L'essentiel", "Essentials"], ["destinations", "Destinations", "Destinations"], ["ecrire", "Contact", "Contact"]]
     .map(function (x) { return { el: document.getElementById(x[0]), id: x[0], fr: x[1], en: x[2] }; }).filter(function (x) { return x.el; });
-  var lastName = "";
-  function updateStatus(p) {
+  var lastName = "", lastScene = stations[0];
+  function updateStatus(st) {
     var y = window.scrollY, docH = document.documentElement.scrollHeight;
     if (barEl) barEl.style.transform = "scaleX(" + clamp(y / Math.max(1, docH - vh), 0, 1).toFixed(4) + ")";
     var id = null, name = "";
     var after = extra.filter(function (s) { return s.el.getBoundingClientRect().top < vh * 0.5; }).pop();
     if (after) { id = after.id; name = lang === "en" ? after.en : after.fr; }
     else {
-      if (p == null) p = worldOn ? progress() : -1;
       var cur = stations[0];
-      stations.forEach(function (s) {
-        if (worldOn) { if (p >= Math.max(0, s.a) - 0.02) cur = s; }
-        else if (s.el.getBoundingClientRect().top < vh * 0.5) cur = s;
-      });
+      if (worldOn) {
+        var p = st ? st.p : progressRaw();
+        // entre deux scènes, on garde la dernière franchie
+        stations.forEach(function (s) { if (p >= Math.max(0, s.a) - 0.005) cur = s; });
+      } else stations.forEach(function (s) { if (s.el.getBoundingClientRect().top < vh * 0.5) cur = s; });
+      lastScene = cur;
       id = cur.id; name = cur.el.getAttribute(lang === "en" ? "data-name-en" : "data-name");
     }
     var key = id + lang;
@@ -1272,18 +1378,7 @@ html.w3d .grain { opacity: .04; }
       if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
   }
-  window.addEventListener("scroll", function () { if (!worldOn) updateStatus(); else if (progress() >= 1) updateStatus(); }, { passive: true });
-
-  /* Le clavier ne doit jamais atterrir sur un panneau invisible :
-     on amène la caméra jusqu'à la station correspondante. */
-  document.addEventListener("focusin", function (e) {
-    if (!worldOn) return;
-    var st = e.target.closest && e.target.closest(".station");
-    if (!st) return;
-    var s = stations.filter(function (x) { return x.el === st; })[0];
-    var p = progress();
-    if (p < s.a || p > Math.min(1, s.b)) window.scrollTo({ top: st.getBoundingClientRect().top + window.scrollY, behavior: "auto" });
-  });
+  window.addEventListener("scroll", function () { if (!worldOn) updateStatus(null); }, { passive: true });
 
   /* ----------------------------------------- Monde 3D / vue classique */
   var modeBtn = document.querySelector(".js-mode");
@@ -1300,37 +1395,36 @@ html.w3d .grain { opacity: .04; }
   function goClassic(reason, keep) {
     if (!worldOn && !keep) return;
     var anchor = null;
-    if (keep) { var yy = window.scrollY + vh * 0.3; stations.concat(extra).forEach(function (s) { if (s.el.getBoundingClientRect().top + window.scrollY <= yy) anchor = s.el; }); }
+    if (keep) { var cur = lastScene && lastScene.el; anchor = cur; }
     worldOn = false;
     clearTimeout(worldTimer);
     root.classList.remove("w3d", "w3d-loading");
-    stations.forEach(function (s) { if (s.panel) { s.panel.style.transform = ""; s.panel.style.opacity = ""; s.panel.classList.remove("is-on"); } });
+    root.removeAttribute("data-scene");
+    stations.forEach(function (s) { s.env = -1; s.el.style.removeProperty("--env"); s.el.classList.remove("is-active", "is-live"); setInert(s, false); });
     if (modeBtn) { modeBtn.setAttribute("aria-pressed", "true"); }
     if (reason) console.info("[Hall Access] vue classique :", reason);
     if (anchor) anchor.scrollIntoView({ block: "start" });
-    lastName = ""; updateStatus();
+    lastName = ""; updateStatus(null);
   }
   function bootWorld() {
     if (!worldOn || world || !window.HAWorld) return;
     world = "starting";
-    measurePanels();
-    worldTimer = setTimeout(function () { if (root.classList.contains("w3d-loading")) goClassic("chargement trop long"); }, 20000);
-    var panels = stations.filter(function (s) { return s.panel; }).map(function (s) { var o = { el: s.panel, id: s.id, a: s.a, b: s.b, hero: s.hero, st: s, v: -1 }; return o; });
+    worldTimer = setTimeout(function () { if (root.classList.contains("w3d-loading")) goClassic("chargement trop long"); }, 25000);
     window.HAWorld.boot({
       canvas: document.querySelector(".world__canvas"),
       tier: tier(),
       progress: progress,
-      panels: panels,
-      placePanel: placePanel,
-      status: function (p) { updateStatus(p); },
+      progressRaw: progressRaw,
       openDialog: function (id) { openDialog(id, null); },
-      ready: function () { clearTimeout(worldTimer); root.classList.remove("w3d-loading"); measurePanels(); },
+      ready: function () { clearTimeout(worldTimer); root.classList.remove("w3d-loading"); schedule(); },
       fail: function (why) { goClassic(why || "webgl"); }
     }).then(function (w) { if (w) world = w; }).catch(function (e) { goClassic(String(e && e.message || e)); });
   }
   if (worldOn) {
+    stations.forEach(function (s) { setInert(s, true); });
     document.addEventListener("ha-world", bootWorld);
     bootWorld();
+    applyState();
   }
   if (modeBtn) {
     if (reduced) modeBtn.hidden = true;
@@ -1340,9 +1434,7 @@ html.w3d .grain { opacity: .04; }
       else { store("ha-classic", "0"); window.location.hash = ""; window.location.reload(); }
     });
   }
-  window.addEventListener("resize", function () { measurePanels(); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measurePanels);
-  updateStatus();
+  updateStatus(null);
 
   /* ------------------------------------------------ Dock mobile (menu) */
   var dock = document.querySelector(".dock");
@@ -1354,19 +1446,62 @@ html.w3d .grain { opacity: .04; }
     dockLinks.forEach(function (a) { a.addEventListener("click", function () { dock.classList.remove("is-open"); menu.setAttribute("aria-expanded", "false"); }); });
   }
 
-  /* ---------------------------------------------- Panneaux (dialog) */
+  /* ---------------------------------------------- Modales (dialog) */
+  /* Une seule modale à la fois. Pendant une modale, le reste de la page est
+     inerte (showModal) et l'état du parcours est figé : la modale fermée,
+     l'interface revient exactement à l'état donné par le défilement. */
+  function closeOpen(except) {
+    document.querySelectorAll("dialog[open]").forEach(function (d) { if (d !== except) { d.__opener = null; d.close(); } });
+  }
   function openDialog(id, opener) {
     var d = document.getElementById(id); if (!d || !d.showModal) return;
+    closeOpen(d);
+    if (d.open) return;
     d.querySelectorAll("img[loading=lazy]").forEach(function (img) { img.loading = "eager"; });
-    d.__opener = opener; d.showModal(); root.classList.add("has-sheet");
+    if (d.__beforeOpen) d.__beforeOpen();
+    d.__opener = opener || document.activeElement; d.showModal(); root.classList.add("has-sheet");
+    root.setAttribute("data-modal", id);
   }
-  document.querySelectorAll(".js-open").forEach(function (b) { b.addEventListener("click", function () { openDialog(b.getAttribute("data-dialog"), b); }); });
-  document.querySelectorAll("dialog.sheet").forEach(function (d) {
-    d.addEventListener("close", function () { root.classList.remove("has-sheet"); if (d.__opener) d.__opener.focus({ preventScroll: true }); });
+  function wireDialog(d) {
+    d.addEventListener("close", function () {
+      if (d.__afterClose) d.__afterClose();
+      if (!document.querySelector("dialog[open]")) { root.classList.remove("has-sheet"); root.removeAttribute("data-modal"); }
+      var o = d.__opener; d.__opener = null;
+      if (o && o.focus && document.contains(o) && !o.closest("[inert]")) o.focus({ preventScroll: true });
+      schedule();
+    });
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
     d.querySelectorAll(".js-close").forEach(function (b) { b.addEventListener("click", function () { d.close(); }); });
     d.querySelectorAll(".js-close-to").forEach(function (a) { a.addEventListener("click", function () { d.__opener = null; d.close(); }); });
-  });
+  }
+  document.querySelectorAll(".js-open").forEach(function (b) { b.addEventListener("click", function () { openDialog(b.getAttribute("data-dialog"), b); }); });
+  document.querySelectorAll("dialog.sheet").forEach(wireDialog);
+
+  /* Formulaire de contact : état modal dédié dans le monde 3D.
+     Le même formulaire (un seul nœud, un seul jeu d'identifiants) est déplacé
+     dans la modale pendant qu'elle est ouverte, puis remis à sa place. */
+  (function () {
+    var formEl = document.getElementById("contact-form"); if (!formEl) return;
+    var home = document.createComment("contact-form");
+    var d = document.createElement("dialog");
+    d.className = "sheet sheet--form"; d.id = "d-form"; d.setAttribute("aria-labelledby", "dt-form");
+    d.innerHTML = '<div class="sheet__body"><p class="kicker">Contact</p><h2 id="dt-form" data-i18n="ct.title"></h2><div class="sheet__slot"></div>' +
+      '<div class="sheet__actions"><button type="button" class="btn btn--glass js-close" data-i18n="cta.close"></button></div></div>';
+    document.body.appendChild(d);
+    var title = d.querySelector("#dt-form"), closeB = d.querySelector(".js-close");
+    d.__beforeOpen = function () {
+      title.innerHTML = document.getElementById("t-write").innerHTML;
+      closeB.textContent = lang === "en" ? "Close" : "Fermer";
+      formEl.parentNode.insertBefore(home, formEl);
+      d.querySelector(".sheet__slot").appendChild(formEl);
+      setTimeout(function () { var f = formEl.querySelector("input"); if (f) f.focus(); }, 30);
+    };
+    d.__afterClose = function () { if (home.parentNode) { home.parentNode.insertBefore(formEl, home); home.parentNode.removeChild(home); } };
+    wireDialog(d);
+    document.querySelectorAll('a[href="#ecrire"]').forEach(function (a) {
+      a.addEventListener("click", function (e) { if (!worldOn) return; e.preventDefault(); openDialog("d-form", a); });
+    });
+  })();
 
   /* ------------------------------------- Micro-interactions (pointeur fin) */
   if (mq("(hover: hover) and (pointer: fine)") && !reduced) {
