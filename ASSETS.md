@@ -15,7 +15,9 @@ par le site et n'est pas copié dans `site/`. Il reste dans le dépôt comme his
 |---|---|---|---|
 | Immeubles haussmanniens, avenue, chaussée, trottoirs, bordures, pavés, marquage, lampadaires, arbres, mobilier urbain | `src/world/paris.js` | Géométrie procédurale : façades en pierre, balcons en fer forgé, mansardes en zinc, vitrines avec intérieurs simulés | Code Hall Access |
 | Tour Eiffel, ville lointaine, jardins et quais du Trocadéro, Seine, pont d'Iéna, fontaines, circulation, avions | `src/world/landmarks.js` | Géométrie procédurale stylisée. La tour est une structure en treillis, pas un scan | Code Hall Access |
-| Hôtel (marquise, drapeaux unis), restaurant (auvent, terrasse), boutique | `src/world/places.js` | Procédural, plus mobilier GLB | Code Hall Access |
+| Hôtel (marquise, drapeaux unis), boutique | `src/world/places.js` | Procédural, plus mobilier GLB | Code Hall Access |
+| Restaurant : terrasse sous store, et **vraie salle** derrière les baies vitrées (acajou, velours bordeaux, miroirs fumés et laiton, plafond à caissons, banquette, tables nappées aux bougies, bar en marbre noir rétroéclairé, lustres de cristal) | `src/world/places.js` | Procédural, plus lustres et vases GLB (CC0) | Code Hall Access |
+| Jet d'affaires (fuselage, voilure en flèche, winglets, réacteurs arrière, empennage en T, hublots éclairés, feux clignotants), qui traverse le ciel pendant la scène Aviation | `src/world/jet.js` | Géométrie procédurale, sans marque ni immatriculation | Code Hall Access |
 | « Le Cercle » : façade, portes animées, hall en marbre et chrome, lustres, socle des cartes, terrasse avec vue | `src/world/club.js` | Procédural, plus mobilier GLB | Code Hall Access |
 | Cartes de membre en métal | `src/world/main.js`, fonction `cards()` | Géométrie et PBR : argent brossé, graphite, noir | Code Hall Access |
 | Matériaux, ciel de l'heure bleue, reflets sur la chaussée mouillée | `src/world/materials.js` | Shaders | Code Hall Access |
@@ -100,8 +102,9 @@ fichier, les marques et les designs restent protégés.
 
 Ce que fait le site aujourd'hui :
 
-- **Un seul véhicule est affiché**, sur l'emplacement `hero`. C'est le concept-car générique de
-  Khronos, sous licence CC BY 4.0.
+- **Quatre voitures sont alignées** le long du trottoir pendant la scène Mobilité (noir, blanc
+  nacré, bleu nuit, bronze). C'est le **même** concept-car générique de Khronos (CC BY 4.0),
+  repeint quatre fois : ce ne sont pas quatre modèles différents.
 - Il n'est **jamais** présenté comme une voiture précise. Le panneau « Mobilité » parle de
   « supercars et SUV de luxe », sans nommer de modèle.
 - Il porte l'inscription « KHRONOS » sur ses pneus, parce qu'il est provisoire.
